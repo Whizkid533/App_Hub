@@ -25,8 +25,8 @@
       font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       font-size: 13px;
       line-height: 1.4;
-      padding: 18px 24px 40px;
-      max-width: 1400px;
+      padding: 18px 24px 44px;
+      max-width: 1420px;
       margin: 0 auto;
       -webkit-font-smoothing: antialiased;
     }
@@ -87,6 +87,7 @@
     button.outline-red:hover, button.outline-red.active { background: var(--red); color: #fff; }
     button.active-state { border-color: var(--red); background: var(--red-dim); color: #fff; }
     button.sm { padding: 5px 9px; font-size: 10px; }
+    button.xs { padding: 3px 7px; font-size: 9px; }
 
     /* TOP QUICK-POSE & TCP HUD BAR */
     .hud-strip {
@@ -206,16 +207,16 @@
     .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
     .spacer { flex: 1; }
 
-    input[type="text"], input[type="number"], textarea {
+    input[type="text"], input[type="number"], select, textarea {
       background: var(--bg);
       color: var(--white);
       border: 1px solid var(--border);
-      padding: 6px 9px;
+      padding: 6px 8px;
       font-size: 12px;
       font-family: var(--mono);
       outline: none;
     }
-    input[type="text"]:focus, input[type="number"]:focus, textarea:focus { border-color: var(--white); }
+    input[type="text"]:focus, input[type="number"]:focus, select:focus, textarea:focus { border-color: var(--white); }
     textarea { width: 100%; resize: vertical; }
 
     input[type="range"] {
@@ -256,6 +257,14 @@
       align-items: center;
       gap: 8px;
     }
+    .ratio-badge {
+      font-family: var(--mono);
+      font-size: 9px;
+      padding: 2px 5px;
+      border: 1px solid var(--border-hi);
+      color: var(--white);
+      background: var(--panel-sub);
+    }
     .axis-meta { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--muted); }
     .axis-meta label {
       display: inline-flex;
@@ -277,6 +286,40 @@
     .axis-ctrl { display: flex; align-items: center; gap: 8px; }
     input[type="checkbox"] { accent-color: var(--red); cursor: pointer; }
 
+    /* PER-MOTOR GEARBOX TABLE */
+    .gear-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .gear-row {
+      display: grid;
+      grid-template-columns: 74px 66px 56px 1fr;
+      gap: 8px;
+      align-items: center;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 7px 10px;
+    }
+    .gear-axis {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--white);
+    }
+    .gear-axis small { display: block; font-size: 9px; color: var(--muted); font-weight: 400; }
+    .gear-stats {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--muted);
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .gear-stats strong { color: var(--white); }
+    .gear-stats strong.red { color: var(--red); }
+
     /* IK CARTESIAN GRID */
     .ik-grid {
       display: grid;
@@ -296,11 +339,21 @@
     .ik-lbl span { color: var(--red); }
 
     /* TELEMETRY & 3D TWIN CANVAS */
+    .graph-subbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 5px 8px;
+    }
     .canvas-wrap {
       position: relative;
       background: #050505;
       border: 1px solid var(--border);
-      height: 275px;
+      height: 290px;
       width: 100%;
       touch-action: none;
     }
@@ -318,6 +371,14 @@
       color: #666;
       pointer-events: none;
       letter-spacing: 0.04em;
+    }
+    .cam-presets {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      display: flex;
+      gap: 4px;
+      z-index: 3;
     }
     .telemetry-metrics {
       display: grid;
@@ -351,6 +412,13 @@
     .guard-bar.tripped {
       border-color: var(--red);
       background: var(--red-dim);
+    }
+
+    /* PATTERN GENERATOR */
+    .pattern-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 5px;
     }
 
     details { border-top: 1px solid var(--border); padding-top: 10px; }
@@ -535,7 +603,8 @@
 
     <div class="toolbar">
       <button id="connectBtn" class="primary">Connect USB</button>
-      <button id="kbdTopBtn" class="active-state" onclick="toggleKeyboardMode()" title="Hold W/A/S/D/Q/E/Z/C simultaneously to drive multiple motors; [T] captures Teach Waypoint; [Space] toggles Gripper">Keys: ON</button>
+      <button id="kbdTopBtn" class="active-state" onclick="toggleKeyboardMode()" title="Hold W/A/S/D/Q/E/Z/C simultaneously; [T] Teach Waypoint; [Space] Gripper">Keys: ON</button>
+      <button id="audioBtn" onclick="toggleAudioAlerts()" title="Audio beep alerts on resistance spikes or trips">Audio: OFF</button>
       <button onclick="sendZero()">Zero [G92]</button>
       <button onclick="resetPoseZero()">Home 0°</button>
       <button onclick="sendCmd('M17')">Lock</button>
@@ -548,10 +617,10 @@
   <!-- LIVE TCP FORWARD KINEMATICS + INSTANT POSE PRESETS BAR -->
   <div class="hud-strip">
     <div class="tcp-readout">
-      <div class="tcp-item"><span>TCP X</span><strong id="hudTcpX">163.0 mm</strong></div>
+      <div class="tcp-item"><span>TCP X</span><strong id="hudTcpX">213.1 mm</strong></div>
       <div class="tcp-item"><span>TCP Y</span><strong id="hudTcpY">0.0 mm</strong></div>
-      <div class="tcp-item"><span>TCP Z</span><strong id="hudTcpZ">212.0 mm</strong></div>
-      <div class="tcp-item"><span>REACH</span><strong id="hudReach" class="red">163.0 mm</strong></div>
+      <div class="tcp-item"><span>TCP Z</span><strong id="hudTcpZ">203.2 mm</strong></div>
+      <div class="tcp-item"><span>REACH</span><strong id="hudReach" class="red">213.1 mm</strong></div>
     </div>
     <div class="row" style="gap:5px;">
       <span class="muted" style="font-size:10px; letter-spacing:0.06em;">PRESETS:</span>
@@ -565,7 +634,7 @@
   </div>
 
   <div class="layout">
-    <!-- LEFT COLUMN: JOGGING, INVERSE KINEMATICS & JOINT POSITIONING -->
+    <!-- LEFT COLUMN: JOGGING, GEARBOX RATIOS, IK & JOINT POSITIONING -->
     <div class="col">
       <div class="panel">
         <div class="panel-head">
@@ -573,7 +642,7 @@
           <div class="row">
             <button id="multiSelBtn" class="sm" onclick="toggleMultiSelectMode()" title="Select multiple motors at once for Spin / Hold / Sweep">Multi: OFF</button>
             <span class="muted">SPEED</span>
-            <input id="speedInput" type="range" min="15" max="360" value="120" style="width:92px;"
+            <input id="speedInput" type="range" min="15" max="360" value="120" style="width:88px;"
               oninput="document.getElementById('speedLbl').textContent = this.value + ' °/s'" />
             <span id="speedLbl" class="mono" style="width:52px; text-align:right; font-size:11px;">120 °/s</span>
           </div>
@@ -636,7 +705,7 @@
         </div>
 
         <div class="row">
-          <input id="customDeg" type="number" value="360" style="width:80px;" />
+          <input id="customDeg" type="number" value="360" style="width:76px;" />
           <button class="sm" onclick="quickSpin(-Number(document.getElementById('customDeg').value))">Spin -</button>
           <button class="sm primary" onclick="quickSpin(Number(document.getElementById('customDeg').value))">Spin +</button>
           <span class="spacer"></span>
@@ -645,10 +714,33 @@
         </div>
       </div>
 
-      <!-- 3D CARTESIAN INVERSE KINEMATICS SOLVER -->
+      <!-- PER-MOTOR GEARBOX RATIO & DRIVETRAIN CONFIGURATOR -->
       <div class="panel">
         <div class="panel-head">
-          <div class="panel-title">Cartesian XYZ Inverse Kinematics</div>
+          <div class="panel-title">Per-Motor Gearbox Ratios &amp; Torque</div>
+          <div class="row" style="gap:4px;">
+            <button class="xs" onclick="applyGearPreset('bench')">All 1:1</button>
+            <button class="xs" onclick="applyGearPreset('cobot')">1 / 4 / 4 / 1</button>
+            <button class="xs" onclick="applyGearPreset('heavy')">4 / 10 / 6 / 3</button>
+            <button class="xs primary" onclick="pushGearRatiosToBoard(false)" title="Send M92 X.. Y.. Z.. A.. to SKR board">Apply [M92]</button>
+            <button class="xs outline-red" onclick="pushGearRatiosToBoard(true)" title="Send M92 and save permanently to EEPROM (M500)">Save [M500]</button>
+          </div>
+        </div>
+
+        <div id="gearboxContainer" class="gear-grid"></div>
+
+        <div class="row" style="justify-content:space-between; padding-top:2px;">
+          <span class="muted" style="font-size:10px;">
+            AUTO-CALC: <span class="mono">(200 × μSteps × Ratio) / 360°</span> &bull; AUTO-SYNCED ON USB CONNECT
+          </span>
+          <button class="xs" onclick="openToothCalcPrompt()" title="Calculate gear ratio from driven / drive tooth counts">Tooth Ratio Calc</button>
+        </div>
+      </div>
+
+      <!-- 3D CARTESIAN INVERSE KINEMATICS SOLVER + PATTERN GENERATOR -->
+      <div class="panel">
+        <div class="panel-head">
+          <div class="panel-title">Cartesian XYZ Inverse Kinematics &amp; Patterns</div>
           <div class="row">
             <span id="ikStatusBadge" class="mono muted" style="font-size:10px;">IK: VALID</span>
             <button id="ikElbowBtn" class="sm active-state" onclick="toggleElbowConfig()">Elbow: UP</button>
@@ -660,9 +752,9 @@
           <div class="ik-row">
             <div class="ik-lbl"><span>X</span> FWD</div>
             <button class="sm" onclick="nudgeIK('x', -10)">-10</button>
-            <input type="range" id="ikX" min="20" max="295" value="163" oninput="solveAndApplyIK()" />
+            <input type="range" id="ikX" min="20" max="295" value="213" oninput="solveAndApplyIK()" />
             <button class="sm" onclick="nudgeIK('x', 10)">+10</button>
-            <div class="readout" id="ikXVal">163 mm</div>
+            <div class="readout" id="ikXVal">213 mm</div>
           </div>
           <div class="ik-row">
             <div class="ik-lbl"><span>Y</span> SIDE</div>
@@ -674,10 +766,24 @@
           <div class="ik-row">
             <div class="ik-lbl"><span>Z</span> HGT</div>
             <button class="sm" onclick="nudgeIK('z', -10)">-10</button>
-            <input type="range" id="ikZ" min="15" max="385" value="212" oninput="solveAndApplyIK()" />
+            <input type="range" id="ikZ" min="15" max="385" value="203" oninput="solveAndApplyIK()" />
             <button class="sm" onclick="nudgeIK('z', 10)">+10</button>
-            <div class="readout" id="ikZVal">212 mm</div>
+            <div class="readout" id="ikZVal">203 mm</div>
           </div>
+        </div>
+
+        <!-- GEOMETRIC PATTERN GENERATOR -->
+        <div class="row" style="justify-content:space-between;">
+          <span class="muted" style="font-size:10px; letter-spacing:0.05em;">CARTESIAN PATTERN GENERATOR (SIZE <span id="patSizeLbl" class="mono" style="color:var(--white);">50mm</span>):</span>
+          <input id="patSizeInput" type="range" min="20" max="110" value="50" style="max-width:100px;"
+            oninput="document.getElementById('patSizeLbl').textContent = this.value + 'mm'" />
+        </div>
+        <div class="pattern-grid">
+          <button class="sm" onclick="runCartesianPattern('circle')">Circle</button>
+          <button class="sm" onclick="runCartesianPattern('square')">Square</button>
+          <button class="sm" onclick="runCartesianPattern('fig8')">Figure-8</button>
+          <button class="sm" onclick="runCartesianPattern('spiral')">Spiral</button>
+          <button class="sm" onclick="runCartesianPattern('pickgrid')">Pick Grid</button>
         </div>
       </div>
 
@@ -702,25 +808,31 @@
         </div>
 
         <details>
-          <summary>System, TMC2209 Driver &amp; Gear Configuration</summary>
+          <summary>TMC2209 Driver Tuning &amp; Diagnostics</summary>
           <div class="drawer-body">
+            <div class="row">
+              <span class="muted" style="width:92px;">CURRENT (mA)</span>
+              <input id="drvCurrentSlider" type="range" min="350" max="950" step="25" value="600"
+                oninput="document.getElementById('drvCurrentVal').textContent = this.value + ' mA'" />
+              <span id="drvCurrentVal" class="mono" style="width:52px; text-align:right;">600 mA</span>
+              <button class="sm" onclick="applyDriverCurrent()">Set [M906]</button>
+            </div>
+            <div class="row">
+              <span class="muted" style="width:92px;">ACCEL (°/s²)</span>
+              <input id="drvAccelSlider" type="range" min="100" max="2000" step="50" value="800"
+                oninput="document.getElementById('drvAccelVal').textContent = this.value" />
+              <span id="drvAccelVal" class="mono" style="width:52px; text-align:right;">800</span>
+              <button class="sm" onclick="applyDriverAccel()">Set [M204]</button>
+            </div>
             <div class="row">
               <button class="sm" onclick="sendCmd('M569 S1 X Y Z A')">StealthChop [StallGuard]</button>
               <button class="sm" onclick="sendCmd('M569 S0 X Y Z A')">SpreadCycle [Torque]</button>
-              <button class="sm" onclick="setDriveSteps('bench')">1:1 Bench Steps</button>
-              <button class="sm" onclick="setDriveSteps('geared')">4:1 Geared Steps</button>
-            </div>
-            <div class="row">
-              <button class="sm" onclick="setMotorCurrentPrompt()">Set Current [M906]</button>
-              <button class="sm" onclick="setAccelPrompt()">Set Accel [M204]</button>
-              <button class="sm" onclick="calibrateBaseline()">Zero Load Baseline</button>
-              <button class="sm" onclick="sendCmd('M500')">Save EEPROM [M500]</button>
+              <button class="sm" onclick="sendCmd('M119')">Endstops [M119]</button>
+              <button class="sm" onclick="sendCmd('M122')">Drivers [M122]</button>
             </div>
             <div class="row">
               <button id="kbdBtn" class="sm active-state" onclick="toggleKeyboardMode()">Keyboard Jog: ON</button>
-              <button class="sm" onclick="sendCmd('M122 P150 Q')">Start Stream</button>
-              <button class="sm" onclick="sendCmd('M119')">Endstops [M119]</button>
-              <button class="sm" onclick="sendCmd('M122')">Drivers [M122]</button>
+              <button class="sm" onclick="sendCmd('M500')">Save EEPROM [M500]</button>
               <button class="sm outline-red" onclick="rebootBoard()">Reboot MCU [M997]</button>
               <button class="sm outline-red" onclick="hardEstop()">Hard Kill [M112]</button>
             </div>
@@ -733,7 +845,7 @@
     <div class="col">
       <div class="panel">
         <div class="panel-head">
-          <div class="panel-title">3D Digital Twin &amp; Real-Time Telemetry</div>
+          <div class="panel-title">3D Digital Twin &amp; Precision Telemetry</div>
           <div class="row">
             <button id="hwSensorBtn" class="sm" onclick="toggleHwSensor()" title="Toggle live TMC2209 UART StallGuard polling">HW Sensor: OFF</button>
             <button class="sm" onclick="calibrateBaseline()" title="Re-baseline unloaded free-spin StallGuard reading">Calibrate</button>
@@ -745,21 +857,45 @@
 
         <div class="graph-tabs" id="graphTabs">
           <div class="tab active" onclick="setGraphMode('twin3d', this)">01 3D Twin</div>
-          <div class="tab" onclick="setGraphMode('workspace', this)">02 2D IK Click</div>
+          <div class="tab" onclick="setGraphMode('workspace', this)">02 2D IK</div>
           <div class="tab" onclick="setGraphMode('resistance', this)">03 Resistance</div>
           <div class="tab" onclick="setGraphMode('trajectory', this)">04 Position</div>
           <div class="tab" onclick="setGraphMode('velocity', this)">05 Velocity</div>
           <div class="tab" onclick="setGraphMode('multiaxis', this)">06 All Axes</div>
         </div>
 
+        <!-- INDEPENDENT GRAPH INSPECTOR SUB-BAR (AXIS + TIME WINDOW + PEAK RESET) -->
+        <div class="graph-subbar">
+          <div class="row" style="gap:4px;">
+            <span class="muted" style="font-size:9px; letter-spacing:0.06em;">INSPECT:</span>
+            <button id="gAx-X" class="xs active-state" onclick="setGraphAxis('X')">J1 [X]</button>
+            <button id="gAx-Y" class="xs" onclick="setGraphAxis('Y')">J2 [Y]</button>
+            <button id="gAx-Z" class="xs" onclick="setGraphAxis('Z')">J3 [Z]</button>
+            <button id="gAx-A" class="xs" onclick="setGraphAxis('A')">J4 [A]</button>
+            <button id="gAx-FOLLOW" class="xs active-state" onclick="toggleGraphFollowMotor()" title="Automatically inspect whichever motor tab is active">Sync</button>
+          </div>
+          <div class="row" style="gap:4px;">
+            <span class="muted" style="font-size:9px;">WINDOW:</span>
+            <button id="win-5" class="xs" onclick="setTimeWindow(5)">5s</button>
+            <button id="win-12" class="xs active-state" onclick="setTimeWindow(12)">12s</button>
+            <button id="win-30" class="xs" onclick="setTimeWindow(30)">30s</button>
+          </div>
+        </div>
+
         <div class="canvas-wrap" id="canvasWrap">
           <canvas id="telemetryCanvas"></canvas>
-          <div class="canvas-overlay-hint" id="canvasHint">DRAG TO ORBIT 3D CAMERA // DASHED = PROJECTED, SOLID = MEASURED</div>
+          <div class="cam-presets" id="camPresets">
+            <button class="xs" onclick="setCameraView(-0.62, 0.44)">ISO</button>
+            <button class="xs" onclick="setCameraView(0.0, 0.08)">SIDE</button>
+            <button class="xs" onclick="setCameraView(-1.57, 0.08)">FRONT</button>
+            <button class="xs" onclick="setCameraView(-0.78, 1.32)">TOP</button>
+          </div>
+          <div class="canvas-overlay-hint" id="canvasHint">DRAG TO ORBIT 3D CAMERA // DASHED = PROJECTED, SOLID = LIVE + TCP RIBBON</div>
         </div>
 
         <div class="telemetry-metrics">
           <div class="metric-cell">
-            <span class="metric-lbl">AXIS / STALLGUARD</span>
+            <span class="metric-lbl">INSPECT AXIS / SG</span>
             <span id="mSgRaw" class="metric-val">X // SG: SIM</span>
           </div>
           <div class="metric-cell">
@@ -771,8 +907,8 @@
             <span id="mDelta" class="metric-val accent-txt">+0% NOMINAL</span>
           </div>
           <div class="metric-cell">
-            <span class="metric-lbl">POS TRACKING LAG</span>
-            <span id="mLag" class="metric-val">0.0°</span>
+            <span class="metric-lbl">PEAK LOAD / LAG</span>
+            <span id="mLag" class="metric-val">PK 0% // 0.0°</span>
           </div>
         </div>
 
@@ -806,12 +942,11 @@
           </div>
         </div>
 
-        <!-- VISUAL KEYFRAME STRIP -->
         <div class="row" style="justify-content:space-between;">
-          <span class="muted" style="font-size:10px; letter-spacing:0.05em;">TEACH WAYPOINTS (CLICK CHIP TO PREVIEW POSE):</span>
+          <span class="muted" style="font-size:10px; letter-spacing:0.05em;">TEACH WAYPOINTS (CLICK CHIP TO PREVIEW):</span>
           <div class="row" style="gap:4px;">
             <button class="sm" onclick="captureTeachWaypoint()">+ Capture [T]</button>
-            <button class="sm primary" onclick="playTeachWaypoints(false)">Play Strip</button>
+            <button class="sm primary" onclick="playTeachWaypoints(false)">Play</button>
             <button class="sm" onclick="playTeachWaypoints(true)">Loop</button>
             <button class="sm" onclick="promoteStripToEditor()">To G-Code</button>
             <button class="sm" onclick="clearTeachWaypoints()">Clear</button>
@@ -857,16 +992,25 @@
   </div>
 
   <script>
-    // Exact CAD link geometry (mm): Base->Shoulder Z=105mm, Upper Arm L1=135mm (home 18 deg), Forearm+Gripper L2=174mm (home 10 deg pitch)
+    // Exact CAD link geometry (mm): Base->Shoulder Z=105mm, Upper Arm L1=135mm (home 18 deg), Forearm+Gripper L2=174mm (home 100 deg from +Z)
     const ARM_GEOM = { z0: 105, L1: 135, L2: 174, j2HomeDeg: 18, j3HomeWorldDeg: 100 };
 
     const JOINTS = [
-      { id: 'X', name: 'J1 Base [XM]',     min: -180, max: 180, val: 0,  enabled: true,  invert: false },
-      { id: 'Y', name: 'J2 Shoulder [YM]', min: -75,  max: 95,  val: 0,  enabled: true,  invert: false },
-      { id: 'Z', name: 'J3 Elbow [ZAM]',   min: -100, max: 100, val: 0,  enabled: true,  invert: false },
-      { id: 'A', name: 'J4 Wrist [EM]',    min: -180, max: 180, val: 0,  enabled: true,  invert: false },
-      { id: 'G', name: 'Gripper [SERVO]',  min: 10,   max: 170, val: 90, enabled: true,  invert: false }
+      { id: 'X', name: 'J1 Base [XM]',     min: -180, max: 180, val: 0,  enabled: true, invert: false },
+      { id: 'Y', name: 'J2 Shoulder [YM]', min: -75,  max: 95,  val: 0,  enabled: true, invert: false },
+      { id: 'Z', name: 'J3 Elbow [ZAM]',   min: -100, max: 100, val: 0,  enabled: true, invert: false },
+      { id: 'A', name: 'J4 Wrist [EM]',    min: -180, max: 180, val: 0,  enabled: true, invert: false },
+      { id: 'G', name: 'Gripper [SERVO]',  min: 10,   max: 170, val: 90, enabled: true, invert: false }
     ];
+
+    // Per-motor independent gearbox configuration (persisted to localStorage)
+    const DEFAULT_GEARBOXES = {
+      X: { label: 'J1 BASE',  ratio: 1.0, microsteps: 16, motorSteps: 200, motorNm: 0.40 },
+      Y: { label: 'J2 SHLDR', ratio: 4.0, microsteps: 16, motorSteps: 200, motorNm: 0.45 },
+      Z: { label: 'J3 ELBOW', ratio: 4.0, microsteps: 16, motorSteps: 200, motorNm: 0.40 },
+      A: { label: 'J4 WRIST', ratio: 1.0, microsteps: 16, motorSteps: 200, motorNm: 0.35 }
+    };
+    let gearboxes = JSON.parse(localStorage.getItem('ender_arm_gearboxes_v1') || 'null') || JSON.parse(JSON.stringify(DEFAULT_GEARBOXES));
 
     const DEFAULT_APPS = [
       { id: 'home-0', name: 'Home Origin (0 deg)', gcode: 'G90\nG1 X0 Y0 Z0 A0 F3600\nM280 P0 S90\nM400' },
@@ -878,25 +1022,28 @@
     let selectedMotor = 'X';
     let selectedMotors = new Set(['X']);
     let multiSelectMode = false;
+    let graphAxis = 'X';
+    let graphFollowMotor = true;
+    let timeWindowSec = 12;
+
     let stepSize = 15;
     let liveFollow = true;
     let keyboardMode = true;
+    let audioAlerts = false;
+    let audioCtx = null;
     let holdSpinDir = 0;
     let sweepRunning = false;
     let routineAbort = false;
     let hwSensorEnabled = false;
     let elbowUp = true;
 
-    // Cobot safety tripwire state
     let safetyGuardEnabled = false;
     let safetyTripped = false;
 
-    // Live motion recording state
     let isRecordingMotion = false;
     let recordedFrames = [];
     let lastRecSnap = '';
 
-    // Teach-Pendant Waypoints
     let teachWaypoints = JSON.parse(localStorage.getItem('ender_arm_waypoints') || 'null') || [
       { X: 0, Y: 0, Z: 0, A: 0, G: 130 },
       { X: 38, Y: 36, Z: 16, A: 0, G: 40 },
@@ -904,29 +1051,26 @@
     ];
     let activeWpIdx = -1;
 
-    // Authoritative hardware target coordinates (100% pure G90)
     const cmdPos = { X: 0, Y: 0, Z: 0, A: 0 };
-
-    // Strict 1-line-at-a-time serial queue + coalesced latest motion slot
     const cmdQueue = [];
     let pendingMotion = null;
     let serialBusy = false;
     let currentOkResolver = null;
 
-    // Simultaneous multi-key, 2D XY pad & Gamepad state
     const heldKeys = new Set();
     let padVec = { x: 0, y: 0, active: false };
     let gpVec  = { x: 0, y: 0, z: 0, a: 0, active: false };
     let gpPrevButtons = [];
     let nextJogStepAt = 0;
 
-    // Telemetry & 3D Twin Camera state
-    let graphMode = 'twin3d'; // 'twin3d' | 'workspace' | 'resistance' | 'trajectory' | 'velocity' | 'multiaxis'
+    // Telemetry & Canvas State
+    let graphMode = 'twin3d';
     let graphPaused = false;
     let hasHardwareStream = false;
     let lastTelemRxMs = 0;
     let camYaw = -0.62, camPitch = 0.44;
     let isDraggingCanvas = false, dragLastX = 0, dragLastY = 0;
+    let hoverCanvasPt = null; // { x, y } for interactive graph crosshair tooltip!
 
     const projTarget = { X: 0, Y: 0, Z: 0, A: 0 };
     const projPos    = { X: 0, Y: 0, Z: 0, A: 0 };
@@ -938,10 +1082,12 @@
     const hwPWM      = { X: 0, Y: 0, Z: 0, A: 0 };
     const sgBaseline = { X: 180, Y: 180, Z: 180, A: 180 };
     const pwmBaseline= { X: 35,  Y: 35,  Z: 35,  A: 35  };
+    const peakLoad   = { X: 0, Y: 0, Z: 0, A: 0 };
 
-    const MAX_SAMPLES = 220;
+    // Up to 30 seconds at 20 Hz = 600 multi-axis snapshots (stores ALL 4 motors per sample!)
+    const MAX_BUFFER = 600;
     let telemetry = [];
-    let tcpTrail = []; // 3D ribbon trail of measured TCP positions
+    let tcpTrail = [];
 
     let apps = JSON.parse(localStorage.getItem('ender_arm_apps_v3') || localStorage.getItem('ender_arm_apps_v2') || 'null') || DEFAULT_APPS;
 
@@ -972,11 +1118,128 @@
     }
 
     // =========================================================================
-    // 3D FORWARD & INVERSE KINEMATICS ENGINE (MATCHED TO FUSION 360 CAD)
+    // WEB AUDIO SYNTHESIZED INDUSTRIAL ALERTS
+    // =========================================================================
+    function toggleAudioAlerts() {
+      audioAlerts = !audioAlerts;
+      const btn = document.getElementById('audioBtn');
+      btn.textContent = `Audio: ${audioAlerts ? 'ON' : 'OFF'}`;
+      btn.classList.toggle('active-state', audioAlerts);
+      if (audioAlerts) playTone(880, 0.08);
+    }
+
+    function playTone(freq = 640, dur = 0.12) {
+      if (!audioAlerts) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'square';
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + dur);
+      } catch {}
+    }
+
+    // =========================================================================
+    // PER-MOTOR GEARBOX RATIO ENGINE (STEPS/DEG, TORQUE, RESOLUTION, M92)
+    // =========================================================================
+    function calcStepsPerDeg(ax) {
+      const g = gearboxes[ax];
+      return (g.motorSteps * g.microsteps * g.ratio) / 360.0;
+    }
+
+    function saveGearboxes() {
+      localStorage.setItem('ender_arm_gearboxes_v1', JSON.stringify(gearboxes));
+    }
+
+    function renderGearboxes() {
+      const c = document.getElementById('gearboxContainer');
+      c.innerHTML = '';
+      ['X', 'Y', 'Z', 'A'].forEach(ax => {
+        const g = gearboxes[ax];
+        const spd = calcStepsPerDeg(ax);
+        const effTorque = (g.motorNm * g.ratio * (g.ratio > 1 ? 0.85 : 1.0)).toFixed(2);
+        const resDeg = (1.0 / spd).toFixed(4);
+        const div = document.createElement('div');
+        div.className = 'gear-row';
+        div.innerHTML = `
+          <div class="gear-axis">${g.label}<small>AXIS [${ax}]</small></div>
+          <input type="number" step="0.1" min="0.25" max="100" value="${g.ratio}" title="Gearbox reduction ratio (e.g. 4 = 4:1)"
+            onchange="updateGearRatio('${ax}', this.value)" />
+          <select title="TMC2209 Microsteps" onchange="updateGearMicro('${ax}', this.value)">
+            ${[8, 16, 32, 64].map(m => `<option value="${m}" ${g.microsteps === m ? 'selected' : ''}>1/${m}</option>`).join('')}
+          </select>
+          <div class="gear-stats">
+            <span><strong>${spd.toFixed(3)}</strong> stp/°</span>
+            <span><strong class="red">${effTorque}</strong> N·m</span>
+            <span>${resDeg}°/stp</span>
+          </div>
+        `;
+        c.appendChild(div);
+      });
+      renderJoints();
+    }
+
+    function updateGearRatio(ax, val) {
+      const r = Math.max(0.25, Math.min(100, Number(val) || 1));
+      gearboxes[ax].ratio = Number(r.toFixed(3));
+      saveGearboxes();
+      renderGearboxes();
+    }
+
+    function updateGearMicro(ax, val) {
+      gearboxes[ax].microsteps = parseInt(val, 10) || 16;
+      saveGearboxes();
+      renderGearboxes();
+    }
+
+    function applyGearPreset(preset) {
+      const map = {
+        bench: { X: 1, Y: 1, Z: 1, A: 1 },
+        cobot: { X: 1, Y: 4, Z: 4, A: 1 },
+        heavy: { X: 4, Y: 10, Z: 6, A: 3 }
+      }[preset];
+      if (!map) return;
+      ['X', 'Y', 'Z', 'A'].forEach(ax => { gearboxes[ax].ratio = map[ax]; });
+      saveGearboxes();
+      renderGearboxes();
+      pushGearRatiosToBoard(false);
+    }
+
+    function openToothCalcPrompt() {
+      const ax = prompt('Which motor axis to set? (X, Y, Z, or A):', selectedMotor);
+      if (!ax) return;
+      const key = ax.trim().toUpperCase();
+      if (!gearboxes[key]) { alert('Enter X, Y, Z, or A.'); return; }
+      const drive = Number(prompt(`Drive / Sun gear teeth on ${key} (e.g. 12 for 4:1 planetary, or 20 for GT2 pulley):`, '12'));
+      const driven = Number(prompt(`Driven / Ring gear teeth on ${key} (for planetary ring use Ring+Sun, e.g. 36+12 = 48):`, '48'));
+      if (drive > 0 && driven > 0) {
+        const ratio = Number((driven / drive).toFixed(3));
+        gearboxes[key].ratio = ratio;
+        saveGearboxes();
+        renderGearboxes();
+        log(`GEAR CALC [${key}]: ${driven}/${drive} = ${ratio}:1 (${calcStepsPerDeg(key).toFixed(3)} steps/deg)`);
+      }
+    }
+
+    async function pushGearRatiosToBoard(saveEeprom = false) {
+      const cmd = `M92 X${calcStepsPerDeg('X').toFixed(3)} Y${calcStepsPerDeg('Y').toFixed(3)} Z${calcStepsPerDeg('Z').toFixed(3)} A${calcStepsPerDeg('A').toFixed(3)}`;
+      await enqueueCmd(cmd, false);
+      if (saveEeprom) await enqueueCmd('M500', false);
+      log(`APPLIED PER-MOTOR RATIOS: X=${gearboxes.X.ratio}:1, Y=${gearboxes.Y.ratio}:1, Z=${gearboxes.Z.ratio}:1, A=${gearboxes.A.ratio}:1`);
+    }
+
+    // =========================================================================
+    // 3D FORWARD & INVERSE KINEMATICS ENGINE + PATTERN GENERATOR
     // =========================================================================
     function fk3D(j1Deg, j2Deg, j3Deg) {
       const yaw = (j1Deg * Math.PI) / 180;
-      const th1 = ((ARM_GEOM.j2HomeDeg + j2Deg) * Math.PI) / 180; // Angle from vertical +Z
+      const th1 = ((ARM_GEOM.j2HomeDeg + j2Deg) * Math.PI) / 180;
       const th2 = ((ARM_GEOM.j3HomeWorldDeg + j2Deg + j3Deg) * Math.PI) / 180;
 
       const elbR = ARM_GEOM.L1 * Math.sin(th1);
@@ -996,8 +1259,7 @@
       const j1Deg = (Math.atan2(ty, tx) * 180) / Math.PI;
       const r = Math.hypot(tx, ty);
       const dz = tz - ARM_GEOM.z0;
-      const distSq = r * r + dz * dz;
-      const dist = Math.sqrt(distSq);
+      const dist = Math.sqrt(r * r + dz * dz);
       const L1 = ARM_GEOM.L1, L2 = ARM_GEOM.L2;
       const maxReach = L1 + L2 - 2;
       const minReach = Math.abs(L1 - L2) + 8;
@@ -1016,7 +1278,6 @@
       const cosKnee = Math.max(-1, Math.min(1, (d2 - L1 * L1 - L2 * L2) / (2 * L1 * L2)));
       const kneeRad = (preferElbowUp ? 1 : -1) * Math.acos(cosKnee);
 
-      // Angle of target vector from +Z vertical: atan2(rc, dzc)
       const baseAlpha = Math.atan2(rc, dzc);
       const beta = Math.atan2(L2 * Math.sin(kneeRad), L1 + L2 * Math.cos(kneeRad));
       const th1 = baseAlpha - beta;
@@ -1076,7 +1337,7 @@
 
       const sol = solveIK3D(tx, ty, tz, elbowUp);
       const badge = document.getElementById('ikStatusBadge');
-      badge.textContent = sol.valid ? 'IK: VALID' : 'IK: CLAMPED TO ENVELOPE';
+      badge.textContent = sol.valid ? 'IK: VALID' : 'IK: CLAMPED';
       badge.style.color = sol.valid ? '#808080' : '#e52521';
 
       const move = {};
@@ -1091,6 +1352,66 @@
         ['X', 'Y', 'Z'].forEach(ax => { projTarget[ax] = move[ax]; cmdPos[ax] = move[ax]; });
       }
       syncSlidersFromCmdPos();
+    }
+
+    async function runCartesianPattern(shape) {
+      const cx = Number(document.getElementById('ikX').value) || 190;
+      const cy = Number(document.getElementById('ikY').value) || 0;
+      const cz = Number(document.getElementById('ikZ').value) || 185;
+      const R  = Number(document.getElementById('patSizeInput').value) || 50;
+      const pts = [];
+
+      if (shape === 'circle') {
+        for (let i = 0; i <= 20; i++) {
+          const a = (i / 20) * Math.PI * 2;
+          pts.push([cx, cy + R * Math.cos(a), cz + R * Math.sin(a)]);
+        }
+      } else if (shape === 'square') {
+        const h = R * 0.85;
+        pts.push([cx, cy - h, cz - h], [cx, cy + h, cz - h], [cx, cy + h, cz + h], [cx, cy - h, cz + h], [cx, cy - h, cz - h]);
+      } else if (shape === 'fig8') {
+        for (let i = 0; i <= 28; i++) {
+          const t = (i / 28) * Math.PI * 2;
+          pts.push([cx, cy + R * Math.sin(t), cz + (R * 0.65) * Math.sin(2 * t)]);
+        }
+      } else if (shape === 'spiral') {
+        for (let i = 0; i <= 26; i++) {
+          const frac = i / 26;
+          const a = frac * Math.PI * 4;
+          const rad = R * frac;
+          pts.push([cx + rad * Math.cos(a) * 0.4, cy + rad * Math.sin(a), cz - 25 + frac * 50]);
+        }
+      } else if (shape === 'pickgrid') {
+        const h = R * 0.9;
+        pts.push(
+          [cx, cy - h, cz + 30], [cx, cy - h, cz - 25], [cx, cy - h, cz + 30],
+          [cx, cy + h, cz + 30], [cx, cy + h, cz - 25], [cx, cy + h, cz + 30],
+          [cx, cy, cz + 20]
+        );
+      }
+
+      const feed = getFeedrate();
+      const lines = ['G90'];
+      pts.forEach(([px, py, pz]) => {
+        const sol = solveIK3D(px, py, pz, elbowUp);
+        lines.push(`G1 X${sol.X.toFixed(1)} Y${sol.Y.toFixed(1)} Z${sol.Z.toFixed(1)} F${feed}`);
+      });
+      lines.push('M400');
+
+      document.getElementById('appName').value = `Pattern: ${shape.toUpperCase()} (${R}mm)`;
+      document.getElementById('appSteps').value = lines.join('\n');
+      tcpTrail = [];
+      log(`RUNNING PATTERN: ${shape.toUpperCase()} (${pts.length} IK points)`);
+
+      routineAbort = false;
+      document.getElementById('routineStatusRow').style.display = 'flex';
+      for (let i = 0; i < lines.length; i++) {
+        if (routineAbort) break;
+        document.getElementById('routineStatusTxt').textContent = `PATTERN ${shape.toUpperCase()} [${i + 1}/${lines.length}]`;
+        if (writer) await sendAndWait(lines[i]);
+        else { interceptProjectedGcode(lines[i]); await new Promise(r => setTimeout(r, 170)); }
+      }
+      document.getElementById('routineStatusRow').style.display = 'none';
     }
 
     function applyPosePreset(xDeg, yDeg, zDeg, aDeg, gDeg) {
@@ -1130,6 +1451,7 @@
     function triggerSafetyTrip(axis, excessPct) {
       if (safetyTripped) return;
       safetyTripped = true;
+      playTone(320, 0.25);
       quickStop();
       const bar = document.getElementById('guardBar');
       const txt = document.getElementById('guardStateTxt');
@@ -1165,7 +1487,7 @@
     }
 
     // =========================================================================
-    // TEACH-PENDANT VISUAL WAYPOINT STRIP
+    // TEACH-PENDANT WAYPOINT STRIP
     // =========================================================================
     function persistWaypoints() {
       localStorage.setItem('ender_arm_waypoints', JSON.stringify(teachWaypoints));
@@ -1182,6 +1504,7 @@
         G: g ? g.val : 90
       });
       persistWaypoints();
+      playTone(1040, 0.05);
       log(`CAPTURED WAYPOINT #${teachWaypoints.length}: X${Math.round(cmdPos.X)} Y${Math.round(cmdPos.Y)} Z${Math.round(cmdPos.Z)} A${Math.round(cmdPos.A)}`);
     }
 
@@ -1270,8 +1593,33 @@
     }
 
     // =========================================================================
-    // MOTOR SELECTION, SERIAL ENGINE & JOGGING
+    // MOTOR SELECTION, GRAPH INSPECTOR & SERIAL ENGINE
     // =========================================================================
+    function setGraphAxis(ax) {
+      graphAxis = ax;
+      ['X', 'Y', 'Z', 'A'].forEach(k => {
+        document.getElementById('gAx-' + k).classList.toggle('active-state', k === ax);
+      });
+    }
+
+    function toggleGraphFollowMotor() {
+      graphFollowMotor = !graphFollowMotor;
+      document.getElementById('gAx-FOLLOW').classList.toggle('active-state', graphFollowMotor);
+      if (graphFollowMotor) setGraphAxis(selectedMotor);
+    }
+
+    function setTimeWindow(sec) {
+      timeWindowSec = sec;
+      [5, 12, 30].forEach(s => {
+        document.getElementById('win-' + s).classList.toggle('active-state', s === sec);
+      });
+    }
+
+    function setCameraView(yaw, pitch) {
+      camYaw = yaw;
+      camPitch = pitch;
+    }
+
     function toggleMultiSelectMode() {
       multiSelectMode = !multiSelectMode;
       const btn = document.getElementById('multiSelBtn');
@@ -1301,6 +1649,7 @@
         selectedMotor = axis;
         selectedMotors = new Set([axis]);
       }
+      if (graphFollowMotor) setGraphAxis(selectedMotor);
       syncMotorTabsUI();
     }
 
@@ -1350,10 +1699,11 @@
         if (hwSG[ax] > 20) sgBaseline[ax] = hwSG[ax];
         else sgBaseline[ax] = 160;
         if (hwPWM[ax] > 5) pwmBaseline[ax] = hwPWM[ax];
+        peakLoad[ax] = 0;
       });
       safetyTripped = false;
       document.getElementById('guardBar').classList.remove('tripped');
-      log('LOAD BASELINE RE-CALIBRATED FOR FREE SPIN');
+      log('LOAD BASELINE & PEAKS RE-CALIBRATED');
     }
 
     let simRelative = false;
@@ -1399,7 +1749,7 @@
 
     function parseHardwareTelem(line) {
       const now = performance.now();
-      const dt = lastTelemRxMs > 0 ? Math.max(0.04, (now - lastTelemRxMs) / 1000) : 0.15;
+      const dt = lastTelemRxMs > 0 ? Math.max(0.05, Math.min(0.6, (now - lastTelemRxMs) / 1000)) : 0.15;
       lastTelemRxMs = now;
 
       if (!hasHardwareStream) {
@@ -1414,7 +1764,8 @@
         const mp = line.match(new RegExp('\\b' + ax + ':(-?\\d+\\.?\\d*)'));
         if (mp) {
           const newP = Number(mp[1]);
-          measVel[ax] = Math.abs(newP - measPos[ax]) / dt;
+          const instVel = Math.abs(newP - measPos[ax]) / dt;
+          measVel[ax] = measVel[ax] * 0.35 + instVel * 0.65;
           measPos[ax] = newP;
         }
         const ms = line.match(new RegExp('SG' + ax + ':(\\d+)'));
@@ -1518,9 +1869,7 @@
       });
     }
 
-    function sendCmd(cmd) {
-      return enqueueCmd(cmd, false);
-    }
+    function sendCmd(cmd) { return enqueueCmd(cmd, false); }
 
     function sendAndWait(cmd, timeoutMs = 15000) {
       const clean = cmd.split(';')[0].trim();
@@ -1539,7 +1888,7 @@
       btn.textContent = `HW Sensor: ${hwSensorEnabled ? 'ON' : 'OFF'}`;
       btn.classList.toggle('active-state', hwSensorEnabled);
       if (writer) {
-        if (hwSensorEnabled) await enqueueCmd('M122 P300 Q', true);
+        if (hwSensorEnabled) await enqueueCmd('M122 P150 Q', true);
         else {
           await enqueueCmd('M122 S0', true);
           hasHardwareStream = false;
@@ -1575,15 +1924,8 @@
       syncSlidersFromCmdPos();
     }
 
-    function startHoldSpin(dir, btn) {
-      holdSpinDir = dir;
-      if (btn) btn.classList.add('holding');
-    }
-
-    function stopHoldSpin(btn) {
-      if (btn) btn.classList.remove('holding');
-      holdSpinDir = 0;
-    }
+    function startHoldSpin(dir, btn) { holdSpinDir = dir; if (btn) btn.classList.add('holding'); }
+    function stopHoldSpin(btn) { if (btn) btn.classList.remove('holding'); holdSpinDir = 0; }
 
     async function toggleSweep() {
       const btn = document.getElementById('sweepBtn');
@@ -1640,7 +1982,7 @@
       document.getElementById('routineStatusRow').style.display = 'none';
       document.getElementById('guardBar').classList.remove('tripped');
       JOINTS.forEach(j => { j.val = j.id === 'G' ? 90 : 0; });
-      ['X', 'Y', 'Z', 'A'].forEach(ax => { cmdPos[ax] = 0; projTarget[ax] = 0; projPos[ax] = 0; measPos[ax] = 0; });
+      ['X', 'Y', 'Z', 'A'].forEach(ax => { cmdPos[ax] = 0; projTarget[ax] = 0; projPos[ax] = 0; measPos[ax] = 0; peakLoad[ax] = 0; });
       tcpTrail = [];
       renderJoints();
       syncIKFromCurrentFK();
@@ -1667,7 +2009,7 @@
     }
 
     // =========================================================================
-    // JOINT CARDS & SYSTEM CONFIG
+    // JOINT CARDS & DRIVER TUNING
     // =========================================================================
     function renderJoints() {
       const c = document.getElementById('jointsContainer');
@@ -1676,6 +2018,7 @@
         const div = document.createElement('div');
         div.className = 'axis-row' + (j.enabled ? '' : ' disabled');
         div.id = `card-${j.id}`;
+        const ratioBadge = j.id !== 'G' ? `<span class="ratio-badge">${gearboxes[j.id].ratio}:1</span>` : '';
         const invHtml = j.id === 'G' ? '' : `
           <label><input type="checkbox" ${j.invert ? 'checked' : ''} onchange="toggleInvert('${j.id}', this.checked)" /> Inv</label>`;
         div.innerHTML = `
@@ -1683,6 +2026,7 @@
             <div class="axis-name">
               <input type="checkbox" ${j.enabled ? 'checked' : ''} onchange="toggleAxisEnabled('${j.id}', this.checked)" />
               <span>${j.name}</span>
+              ${ratioBadge}
             </div>
             <div class="axis-meta">
               ${invHtml}
@@ -1790,27 +2134,13 @@
       if (writer) await enqueueCmd('G92 X0 Y0 Z0 A0');
     }
 
-    async function setDriveSteps(mode) {
-      if (mode === 'bench') {
-        await enqueueCmd('M92 X8.889 Y8.889 Z8.889 A8.889');
-        log('STEPS/DEG: 1:1 Bench Mode (8.889)');
-      } else {
-        await enqueueCmd('M92 X8.889 Y35.556 Z35.556 A8.889');
-        log('STEPS/DEG: 4:1 Geared Mode (J2/J3 = 35.556)');
-      }
+    async function applyDriverCurrent() {
+      const v = Number(document.getElementById('drvCurrentSlider').value) || 600;
+      await enqueueCmd(`M906 X${v} Y${v} Z${v} A${Math.min(v, 650)}`);
     }
 
-    async function setMotorCurrentPrompt() {
-      const ma = prompt('Stepper RMS current in mA (600 recommended for 42-34 motors):', '600');
-      if (!ma) return;
-      const v = Math.max(300, Math.min(1000, parseInt(ma, 10) || 600));
-      await enqueueCmd(`M906 X${v} Y${v} Z${v} A${Math.min(v, 600)}`);
-    }
-
-    async function setAccelPrompt() {
-      const acc = prompt('Acceleration in deg/s^2 (400-1000 recommended):', '800');
-      if (!acc) return;
-      const v = Math.max(20, Math.min(3000, parseInt(acc, 10) || 800));
+    async function applyDriverAccel() {
+      const v = Number(document.getElementById('drvAccelSlider').value) || 800;
       await enqueueCmd(`M204 P${v} T${v}`);
     }
 
@@ -1829,48 +2159,29 @@
       });
     }
 
-    function vKeyDown(k) {
-      if (heldKeys.has(k)) return;
-      heldKeys.add(k);
-      updateKeyCapUI();
-    }
-    function vKeyUp(k) {
-      if (!heldKeys.has(k)) return;
-      heldKeys.delete(k);
-      updateKeyCapUI();
-    }
-    function clearAllHeldKeys() {
-      heldKeys.clear();
-      padVec = { x: 0, y: 0, active: false };
-      updateKeyCapUI();
-    }
+    function vKeyDown(k) { if (!heldKeys.has(k)) { heldKeys.add(k); updateKeyCapUI(); } }
+    function vKeyUp(k)   { if (heldKeys.has(k))  { heldKeys.delete(k); updateKeyCapUI(); } }
+    function clearAllHeldKeys() { heldKeys.clear(); padVec = { x: 0, y: 0, active: false }; updateKeyCapUI(); }
 
     document.addEventListener('keydown', e => {
       if (!keyboardMode) return;
       const tag = (e.target && e.target.tagName) || '';
-      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       const raw = e.key.toLowerCase();
       if (raw === 'escape') { e.preventDefault(); quickStop(); return; }
       if (raw === ' ') { if (!e.repeat) { e.preventDefault(); toggleGripperQuick(); } return; }
       if (raw === 't') { if (!e.repeat) { e.preventDefault(); captureTeachWaypoint(); } return; }
       const mapped = KEY_MAP[raw];
-      if (mapped) {
-        e.preventDefault();
-        if (!e.repeat) vKeyDown(mapped);
-      }
+      if (mapped) { e.preventDefault(); if (!e.repeat) vKeyDown(mapped); }
     });
 
     document.addEventListener('keyup', e => {
       const mapped = KEY_MAP[e.key.toLowerCase()];
-      if (mapped) {
-        e.preventDefault();
-        vKeyUp(mapped);
-      }
+      if (mapped) { e.preventDefault(); vKeyUp(mapped); }
     });
 
     window.addEventListener('blur', () => { holdSpinDir = 0; clearAllHeldKeys(); });
 
-    // Web Gamepad API Listeners
     window.addEventListener('gamepadconnected', e => {
       const pill = document.getElementById('padPill');
       pill.classList.add('online');
@@ -1888,7 +2199,6 @@
       const pads = navigator.getGamepads();
       const gp = pads && (pads[0] || pads[1] || pads[2] || pads[3]);
       if (!gp) return;
-
       const dz = v => (Math.abs(v) < 0.16 ? 0 : v);
       const lx = dz(gp.axes[0] || 0);
       const ly = dz(-(gp.axes[1] || 0));
@@ -1897,7 +2207,6 @@
       gpVec = { x: lx, y: ly, z: ry, a: rx, active: (lx !== 0 || ly !== 0 || rx !== 0 || ry !== 0) };
 
       const btns = gp.buttons.map(b => b && b.pressed);
-      // Button 0 (A / Cross): Toggle Gripper | Button 1 (B / Circle): Quick Stop | Button 3 (Y / Triangle): Teach Waypoint
       if (btns[0] && !gpPrevButtons[0]) toggleGripperQuick();
       if (btns[1] && !gpPrevButtons[1]) quickStop();
       if (btns[3] && !gpPrevButtons[3]) captureTeachWaypoint();
@@ -1983,7 +2292,7 @@
     }, 30);
 
     // =========================================================================
-    // WEB SERIAL CONNECTION
+    // WEB SERIAL CONNECTION (AUTO-APPLIES CUSTOM PER-MOTOR GEARBOX RATIOS!)
     // =========================================================================
     async function connectSerial() {
       if (!('serial' in navigator)) {
@@ -2008,7 +2317,9 @@
         await enqueueCmd('G90', true);
         await enqueueCmd('G92 X0 Y0 Z0 A0', true);
         await enqueueCmd('M84 S0', true);
-        await enqueueCmd('M92 X8.889 Y8.889 Z8.889 A8.889', true);
+        // Apply user's exact per-motor gearbox ratios immediately!
+        const m92 = `M92 X${calcStepsPerDeg('X').toFixed(3)} Y${calcStepsPerDeg('Y').toFixed(3)} Z${calcStepsPerDeg('Z').toFixed(3)} A${calcStepsPerDeg('A').toFixed(3)}`;
+        await enqueueCmd(m92, false);
         await enqueueCmd('M203 X360 Y360 Z360 A360', true);
         await enqueueCmd('M201 X1500 Y1500 Z1500 A1500', true);
         await enqueueCmd('M204 P800 T800', true);
@@ -2017,7 +2328,7 @@
         ['X', 'Y', 'Z', 'A'].forEach(ax => { cmdPos[ax] = 0; projTarget[ax] = 0; projPos[ax] = 0; measPos[ax] = 0; });
         syncSlidersFromCmdPos();
         syncIKFromCurrentFK();
-        log('READY: 360 deg/s unlocked, pure G90 sync active.');
+        log(`READY: Custom ratios active (X=${gearboxes.X.ratio}:1, Y=${gearboxes.Y.ratio}:1, Z=${gearboxes.Z.ratio}:1, A=${gearboxes.A.ratio}:1).`);
       } catch (err) {
         log('CONNECTION ERROR: ' + err.message);
       }
@@ -2038,10 +2349,7 @@
           lines.forEach(raw => {
             const l = raw.trim();
             if (!l) return;
-            if (l.startsWith('@TELEM')) {
-              parseHardwareTelem(l);
-              return;
-            }
+            if (l.startsWith('@TELEM')) { parseHardwareTelem(l); return; }
             if (/^[XYZI]:\d+.*\|/.test(l) || l.startsWith('axis:pwm_scale')) return;
             const m114 = l.match(/^X:(-?\d+\.?\d*)\s+Y:(-?\d+\.?\d*)\s+Z:(-?\d+\.?\d*)\s+A:(-?\d+\.?\d*)/);
             if (m114) {
@@ -2052,10 +2360,7 @@
               syncSlidersFromCmdPos();
               syncIKFromCurrentFK();
             }
-            if (l.startsWith('ok')) {
-              if (currentOkResolver) currentOkResolver();
-              return;
-            }
+            if (l.startsWith('ok')) { if (currentOkResolver) currentOkResolver(); return; }
             if (!l.startsWith('echo:busy:')) log('<< ' + l, 'rx');
           });
         }
@@ -2079,19 +2384,17 @@
       sendCmd(inp.value);
       inp.value = '';
     }
-    document.getElementById('gcodeInput').addEventListener('keydown', e => {
-      if (e.key === 'Enter') sendManualGcode();
-    });
+    document.getElementById('gcodeInput').addEventListener('keydown', e => { if (e.key === 'Enter') sendManualGcode(); });
     document.getElementById('connectBtn').addEventListener('click', connectSerial);
 
     // =========================================================================
-    // CANVAS INTERACTION (3D ORBIT + 2D CLICK-TO-REACH IK)
+    // CANVAS INTERACTION (3D ORBIT, 2D IK CLICK, HOVER CROSSHAIR TOOLTIP!)
     // =========================================================================
     (function initCanvasInteraction() {
       const cv = document.getElementById('telemetryCanvas');
       function handle2DIKClick(e) {
         const rect = cv.getBoundingClientRect();
-        const padL = 44, padR = 14, padT = 24, padB = 20;
+        const padL = 48, padR = 14, padT = 24, padB = 22;
         const pw = rect.width - padL - padR, ph = rect.height - padT - padB;
         const scale = Math.min(pw / 440, ph / 350);
         const origX = padL + pw * 0.30;
@@ -2117,6 +2420,8 @@
         if (graphMode === 'workspace') handle2DIKClick(e);
       });
       cv.addEventListener('pointermove', e => {
+        const rect = cv.getBoundingClientRect();
+        hoverCanvasPt = { x: e.clientX - rect.left, y: e.clientY - rect.top };
         if (!isDraggingCanvas) return;
         const dx = e.clientX - dragLastX;
         const dy = e.clientY - dragLastY;
@@ -2131,19 +2436,21 @@
       });
       cv.addEventListener('pointerup', () => { isDraggingCanvas = false; });
       cv.addEventListener('pointercancel', () => { isDraggingCanvas = false; });
+      cv.addEventListener('pointerleave', () => { hoverCanvasPt = null; });
     })();
 
     // =========================================================================
-    // 6-MODE TELEMETRY & 3D DIGITAL TWIN ENGINE
+    // FULL 4-AXIS INDEPENDENT TELEMETRY ENGINE (ZERO AXIS-SWITCH JUMPS!)
     // =========================================================================
     function setGraphMode(mode, tabEl) {
       graphMode = mode;
       document.querySelectorAll('#graphTabs .tab').forEach(t => t.classList.remove('active'));
       if (tabEl) tabEl.classList.add('active');
+      document.getElementById('camPresets').style.display = (mode === 'twin3d') ? 'flex' : 'none';
       const hint = document.getElementById('canvasHint');
       if (mode === 'twin3d') hint.textContent = 'DRAG TO ORBIT 3D CAMERA // DASHED = PROJECTED, SOLID = LIVE + TCP RIBBON';
       else if (mode === 'workspace') hint.textContent = 'CLICK OR DRAG ANYWHERE IN 2D WORKSPACE TO SOLVE & DRIVE INVERSE KINEMATICS';
-      else hint.textContent = '';
+      else hint.textContent = 'HOVER GRAPH FOR EXACT CROSSHAIR READOUT';
     }
 
     function toggleGraphPause() {
@@ -2156,29 +2463,40 @@
     function clearTelemetry() {
       telemetry = [];
       tcpTrail = [];
+      ['X', 'Y', 'Z', 'A'].forEach(ax => { peakLoad[ax] = 0; });
     }
 
     function exportTelemetryCSV() {
       if (!telemetry.length) { alert('No telemetry recorded yet.'); return; }
-      const header = 'time_s,axis,proj_pos_deg,meas_pos_deg,proj_vel,meas_vel,proj_load_pct,meas_load_pct,sg_raw\n';
-      const rows = telemetry.map(s =>
-        `${s.t.toFixed(2)},${s.ax},${s.pPos.toFixed(1)},${s.mPos.toFixed(1)},${s.pVel.toFixed(1)},${s.mVel.toFixed(1)},${s.pLoad.toFixed(1)},${s.mLoad.toFixed(1)},${s.sg}`
-      ).join('\n');
+      const ax = graphAxis;
+      const header = `time_s,axis,gear_ratio,proj_pos_deg,meas_pos_deg,proj_vel,meas_vel,proj_load_pct,meas_load_pct,sg_raw\n`;
+      const rows = telemetry.map(s => {
+        const d = s.axes[ax];
+        return `${s.t.toFixed(2)},${ax},${gearboxes[ax].ratio},${d.pPos.toFixed(1)},${d.mPos.toFixed(1)},${d.pVel.toFixed(1)},${d.mVel.toFixed(1)},${d.pLoad.toFixed(1)},${d.mLoad.toFixed(1)},${d.sg}`;
+      }).join('\n');
       const blob = new Blob([header + rows], { type: 'text/csv' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = 'ender-arm-telemetry.csv';
+      a.download = `ender-arm-${ax}-telemetry.csv`;
       a.click();
     }
 
     const t0 = performance.now();
     setInterval(() => {
       if (graphPaused) return;
+      const now = performance.now();
       const dt = 0.05;
       const spd = getSpeedDegSec();
       const maxStep = spd * dt;
       const simDrag = Number(document.getElementById('simDragSlider').value || 0);
+      const guardLimit = Number(document.getElementById('guardLimitSlider').value || 38);
 
+      // Decay stale hardware velocity if no @TELEM packet arrived in > 450ms
+      if (hasHardwareStream && (now - lastTelemRxMs) > 450) {
+        ['X', 'Y', 'Z', 'A'].forEach(ax => { measVel[ax] *= 0.6; if (measVel[ax] < 0.2) measVel[ax] = 0; });
+      }
+
+      const snapAxes = {};
       ['X', 'Y', 'Z', 'A'].forEach(ax => {
         const diff = projTarget[ax] - projPos[ax];
         const step = Math.abs(diff) <= maxStep ? diff : Math.sign(diff) * maxStep;
@@ -2186,67 +2504,70 @@
         projPos[ax] += step;
 
         if (!hasHardwareStream) {
-          const dragFactor = 1 - (simDrag / 130);
+          const dragFactor = 1 - (simDrag / 135);
           const mDiff = projPos[ax] - measPos[ax];
-          const mStep = mDiff * 0.42 * dragFactor;
+          const mStep = mDiff * 0.44 * dragFactor;
           measVel[ax] = Math.abs(mStep) / dt;
           measPos[ax] += mStep;
         }
+
+        const isMoving = projVel[ax] > 1.5 || measVel[ax] > 1.5;
+        // Scale gravity load by actual per-motor gearbox reduction ratio!
+        const ratio = Math.max(0.25, gearboxes[ax].ratio);
+        const gravScale = 1.0 / Math.sqrt(ratio);
+        const gravPct = ax === 'Y' ? Math.abs(Math.sin((18 + projPos.Y) * Math.PI / 180)) * 28 * gravScale
+                      : (ax === 'Z' ? 16 * gravScale : 6 * gravScale);
+        const pLoad = isMoving ? Math.min(82, 14 + gravPct + (projVel[ax] / 240) * 18) : (5 + gravPct * 0.55);
+
+        let mLoad = pLoad;
+        if (hasHardwareStream) {
+          const sg = hwSG[ax];
+          const base = Math.max(60, sgBaseline[ax]);
+          if (measVel[ax] > 3 || projVel[ax] > 3) {
+            const sgDropPct = Math.max(0, (1 - (sg / base)) * 85);
+            const pwmBoost = Math.max(0, (hwPWM[ax] - pwmBaseline[ax]) * 0.6);
+            mLoad = Math.min(100, pLoad + sgDropPct + pwmBoost);
+          }
+        } else {
+          mLoad = Math.min(100, pLoad + (isMoving ? simDrag : simDrag * 0.2));
+        }
+
+        if (mLoad > peakLoad[ax]) peakLoad[ax] = mLoad;
+
+        const delta = mLoad - pLoad;
+        if (safetyGuardEnabled && isMoving && delta >= guardLimit) {
+          triggerSafetyTrip(ax, delta);
+        }
+
+        snapAxes[ax] = {
+          pPos: projPos[ax],
+          mPos: measPos[ax],
+          pVel: projVel[ax],
+          mVel: measVel[ax],
+          pLoad,
+          mLoad,
+          sg: hwSG[ax]
+        };
       });
 
       updateHUDFromFK();
 
-      // Record 3D TCP ribbon point if moved > 2 mm
       const mFK = fk3D(measPos.X, measPos.Y, measPos.Z);
       const lastPt = tcpTrail.length ? tcpTrail[tcpTrail.length - 1] : null;
       if (!lastPt || Math.hypot(mFK.tip.x - lastPt.x, mFK.tip.y - lastPt.y, mFK.tip.z - lastPt.z) > 2.2) {
         tcpTrail.push({ x: mFK.tip.x, y: mFK.tip.y, z: mFK.tip.z });
-        if (tcpTrail.length > 95) tcpTrail.shift();
+        if (tcpTrail.length > 100) tcpTrail.shift();
       }
 
-      const ax = selectedMotor;
-      const isMoving = projVel[ax] > 2 || measVel[ax] > 2;
-      const gravPct = ax === 'Y' ? Math.abs(Math.sin((18 + projPos.Y) * Math.PI / 180)) * 22 : (ax === 'Z' ? 12 : 6);
-      const projLoad = isMoving ? Math.min(85, 16 + gravPct + (projVel[ax] / 220) * 18) : (6 + gravPct * 0.6);
+      telemetry.push({ t: (now - t0) / 1000, axes: snapAxes });
+      if (telemetry.length > MAX_BUFFER) telemetry.shift();
 
-      let measLoad = projLoad;
-      if (hasHardwareStream) {
-        const sg = hwSG[ax];
-        const base = Math.max(60, sgBaseline[ax]);
-        if (measVel[ax] > 4 || projVel[ax] > 4) {
-          const sgDropPct = Math.max(0, (1 - (sg / base)) * 85);
-          const pwmBoost = Math.max(0, (hwPWM[ax] - pwmBaseline[ax]) * 0.6);
-          measLoad = Math.min(100, projLoad + sgDropPct + pwmBoost);
-        }
-      } else {
-        measLoad = Math.min(100, projLoad + (isMoving ? simDrag : simDrag * 0.25));
-      }
-
-      const delta = measLoad - projLoad;
-      const lag = Math.abs(measPos[ax] - projPos[ax]);
-
-      // Check Cobot Safety Guard Tripwire!
-      const guardLimit = Number(document.getElementById('guardLimitSlider').value || 38);
-      if (safetyGuardEnabled && isMoving && delta >= guardLimit) {
-        triggerSafetyTrip(ax, delta);
-      }
-
-      telemetry.push({
-        t: (performance.now() - t0) / 1000,
-        ax,
-        pPos: projPos[ax],
-        mPos: measPos[ax],
-        allMeas: { X: measPos.X, Y: measPos.Y, Z: measPos.Z, A: measPos.A },
-        pVel: projVel[ax],
-        mVel: measVel[ax],
-        pLoad: projLoad,
-        mLoad: measLoad,
-        sg: hwSG[ax]
-      });
-      if (telemetry.length > MAX_SAMPLES) telemetry.shift();
-
-      document.getElementById('mSgRaw').textContent = `${ax} // SG: ${hasHardwareStream ? hwSG[ax] : 'SIM'}`;
-      document.getElementById('mLoadCmp').textContent = `${Math.round(measLoad)}% vs ${Math.round(projLoad)}%`;
+      // Update KPI cards for the currently inspected graphAxis!
+      const d = snapAxes[graphAxis];
+      const delta = d.mLoad - d.pLoad;
+      const lag = Math.abs(d.mPos - d.pPos);
+      document.getElementById('mSgRaw').textContent = `${graphAxis} (${gearboxes[graphAxis].ratio}:1) // SG:${hasHardwareStream ? d.sg : 'SIM'}`;
+      document.getElementById('mLoadCmp').textContent = `${Math.round(d.mLoad)}% vs ${Math.round(d.pLoad)}%`;
       const dEl = document.getElementById('mDelta');
       if (delta > 15) {
         dEl.textContent = `+${delta.toFixed(0)}% RESISTANCE!`;
@@ -2255,20 +2576,42 @@
         dEl.textContent = `${delta >= 0 ? '+' : ''}${delta.toFixed(0)}% NOMINAL`;
         dEl.style.color = '#f5f5f5';
       }
-      document.getElementById('mLag').textContent = `${lag.toFixed(1)}°`;
+      document.getElementById('mLag').textContent = `PK ${Math.round(peakLoad[graphAxis])}% // ${lag.toFixed(1)}°`;
     }, 50);
 
-    // 3D Isometric Camera Projection Helper
     function project3D(pt, cx, cy, scale) {
       const cyaw = Math.cos(camYaw), syaw = Math.sin(camYaw);
       const cp = Math.cos(camPitch), sp = Math.sin(camPitch);
-      // Center vertical around z=130mm
       const x = pt.x, y = pt.y, z = pt.z - 130;
       const rx = x * syaw + y * cyaw;
       const ry = x * cyaw - y * syaw;
-      const sx = cx + rx * scale;
-      const sy = cy - (z * cp - ry * sp) * scale;
-      return { x: sx, y: sy };
+      return { x: cx + rx * scale, y: cy - (z * cp - ry * sp) * scale };
+    }
+
+    function drawCrosshairTooltip(ctx, slice, padL, padT, pw, ph, labelLines) {
+      if (!hoverCanvasPt || !slice.length) return;
+      const hx = hoverCanvasPt.x, hy = hoverCanvasPt.y;
+      if (hx < padL || hx > padL + pw || hy < padT || hy > padT + ph) return;
+
+      const idx = Math.max(0, Math.min(slice.length - 1, Math.round(((hx - padL) / pw) * (slice.length - 1))));
+      const sx = padL + (idx / Math.max(1, slice.length - 1)) * pw;
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([2, 2]);
+      ctx.beginPath(); ctx.moveTo(sx, padT); ctx.lineTo(sx, padT + ph); ctx.stroke();
+      ctx.setLineDash([]);
+
+      const lines = labelLines(slice[idx]);
+      const boxW = 164, boxH = 14 + lines.length * 13;
+      const bx = (sx + boxW + 10 < padL + pw) ? sx + 8 : sx - boxW - 8;
+      const by = padT + 6;
+      ctx.fillStyle = 'rgba(12, 12, 12, 0.92)';
+      ctx.fillRect(bx, by, boxW, boxH);
+      ctx.strokeStyle = '#e52521';
+      ctx.strokeRect(bx, by, boxW, boxH);
+      ctx.fillStyle = '#f5f5f5';
+      lines.forEach((ln, i) => ctx.fillText(ln, bx + 7, by + 15 + i * 13));
     }
 
     function drawTelemetryCanvas() {
@@ -2289,11 +2632,9 @@
       ctx.font = '10px SFMono-Regular, Consolas, monospace';
 
       if (graphMode === 'twin3d') {
-        // GRAPH 01: INTERACTIVE 3D ISOMETRIC DIGITAL TWIN
         const cx = W * 0.48, cy = H * 0.56;
-        const sc = Math.min(W, H) / 460;
+        const sc = Math.min(W, H) / 455;
 
-        // 3D Floor Grid (-240..+240 mm, step 60 mm)
         ctx.strokeStyle = '#161616';
         ctx.lineWidth = 1;
         for (let g = -240; g <= 240; g += 60) {
@@ -2304,15 +2645,12 @@
           const b2 = project3D({ x: 240, y: g, z: 0 }, cx, cy, sc);
           ctx.beginPath(); ctx.moveTo(b1.x, b1.y); ctx.lineTo(b2.x, b2.y); ctx.stroke();
         }
-        // X/Y Ground Axes
         const o0 = project3D({ x: 0, y: 0, z: 0 }, cx, cy, sc);
         const ox = project3D({ x: 240, y: 0, z: 0 }, cx, cy, sc);
-        ctx.strokeStyle = 'rgba(229, 37, 33, 0.4)';
+        ctx.strokeStyle = 'rgba(229, 37, 33, 0.42)';
         ctx.beginPath(); ctx.moveTo(o0.x, o0.y); ctx.lineTo(ox.x, ox.y); ctx.stroke();
 
-        // Base Pedestal Cylinder Ring
-        ctx.strokeStyle = '#3a3a3a';
-        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = '#3a3a3a'; ctx.lineWidth = 1.5;
         ctx.beginPath();
         for (let i = 0; i <= 28; i++) {
           const ang = (i / 28) * Math.PI * 2;
@@ -2321,9 +2659,8 @@
         }
         ctx.stroke();
 
-        // TCP 3D Ribbon Trail
         if (tcpTrail.length >= 2) {
-          ctx.strokeStyle = 'rgba(229, 37, 33, 0.55)';
+          ctx.strokeStyle = 'rgba(229, 37, 33, 0.6)';
           ctx.lineWidth = 1.6;
           ctx.beginPath();
           tcpTrail.forEach((pt, idx) => {
@@ -2336,43 +2673,31 @@
         const pFK = fk3D(projTarget.X, projTarget.Y, projTarget.Z);
         const mFK = fk3D(measPos.X, measPos.Y, measPos.Z);
 
-        // Projected Ghost Arm (Dashed White)
         const ps0 = project3D({ x: 0, y: 0, z: 0 }, cx, cy, sc);
         const ps1 = project3D(pFK.sh, cx, cy, sc);
         const ps2 = project3D(pFK.elb, cx, cy, sc);
         const ps3 = project3D(pFK.tip, cx, cy, sc);
-        ctx.strokeStyle = 'rgba(255,255,255,0.32)';
-        ctx.lineWidth = 2;
-        ctx.setLineDash([4, 4]);
-        ctx.beginPath();
-        ctx.moveTo(ps1.x, ps1.y); ctx.lineTo(ps2.x, ps2.y); ctx.lineTo(ps3.x, ps3.y);
-        ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,255,255,0.32)'; ctx.lineWidth = 2; ctx.setLineDash([4, 4]);
+        ctx.beginPath(); ctx.moveTo(ps1.x, ps1.y); ctx.lineTo(ps2.x, ps2.y); ctx.lineTo(ps3.x, ps3.y); ctx.stroke();
         ctx.setLineDash([]);
 
-        // Drop shadow from Measured TCP to Z=0 floor
         const mFloor = project3D({ x: mFK.tip.x, y: mFK.tip.y, z: 0 }, cx, cy, sc);
         const ms1 = project3D(mFK.sh, cx, cy, sc);
         const ms2 = project3D(mFK.elb, cx, cy, sc);
         const ms3 = project3D(mFK.tip, cx, cy, sc);
-        ctx.strokeStyle = 'rgba(255,255,255,0.14)';
-        ctx.lineWidth = 1;
-        ctx.setLineDash([2, 3]);
+        ctx.strokeStyle = 'rgba(255,255,255,0.14)'; ctx.lineWidth = 1; ctx.setLineDash([2, 3]);
         ctx.beginPath(); ctx.moveTo(ms3.x, ms3.y); ctx.lineTo(mFloor.x, mFloor.y); ctx.stroke();
         ctx.setLineDash([]);
         ctx.fillStyle = 'rgba(229,37,33,0.45)';
         ctx.beginPath(); ctx.arc(mFloor.x, mFloor.y, 3, 0, Math.PI * 2); ctx.fill();
 
-        // Solid Pedestal + Live Measured Links
         ctx.strokeStyle = '#666'; ctx.lineWidth = 7;
         ctx.beginPath(); ctx.moveTo(ps0.x, ps0.y); ctx.lineTo(ms1.x, ms1.y); ctx.stroke();
-
         ctx.strokeStyle = '#e8e8e8'; ctx.lineWidth = 5;
         ctx.beginPath(); ctx.moveTo(ms1.x, ms1.y); ctx.lineTo(ms2.x, ms2.y); ctx.stroke();
-
         ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3.5;
         ctx.beginPath(); ctx.moveTo(ms2.x, ms2.y); ctx.lineTo(ms3.x, ms3.y); ctx.stroke();
 
-        // Animated Gripper V-Jaws oriented with J1 yaw + J4 roll
         const gObj = JOINTS.find(j => j.id === 'G');
         const jawSpread = ((gObj ? gObj.val : 90) - 10) / 160 * 18 + 3;
         const yawRad = (measPos.X * Math.PI) / 180;
@@ -2385,25 +2710,23 @@
         ctx.strokeStyle = '#e52521'; ctx.lineWidth = 2.2;
         ctx.beginPath(); ctx.moveTo(jL.x, jL.y); ctx.lineTo(ms3.x, ms3.y); ctx.lineTo(jR.x, jR.y); ctx.stroke();
 
-        // Resistance Halo
-        const lastSample = telemetry.length ? telemetry[telemetry.length - 1] : { mLoad: 10, pLoad: 10 };
-        const excess = Math.max(0, lastSample.mLoad - lastSample.pLoad);
+        const lastSnap = telemetry.length ? telemetry[telemetry.length - 1].axes[graphAxis] : { mLoad: 10, pLoad: 10 };
+        const excess = Math.max(0, lastSnap.mLoad - lastSnap.pLoad);
         if (excess > 8) {
           ctx.fillStyle = `rgba(229, 37, 33, ${Math.min(0.65, excess / 75)})`;
           ctx.beginPath(); ctx.arc(ms1.x, ms1.y, 9 + excess * 0.25, 0, Math.PI * 2); ctx.fill();
         }
 
-        // Joint Nodes
         [[ps0, '#555', 4], [ms1, '#fff', 5], [ms2, '#fff', 4.5], [ms3, '#e52521', 4.5]].forEach(([p, col, r]) => {
           ctx.fillStyle = col;
           ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.fill();
         });
 
         ctx.fillStyle = '#f5f5f5';
-        ctx.fillText(`3D DIGITAL TWIN // J1:${measPos.X.toFixed(0)}° J2:${measPos.Y.toFixed(0)}° J3:${measPos.Z.toFixed(0)}° J4:${measPos.A.toFixed(0)}°`, 12, 16);
+        ctx.fillText(`3D TWIN // J1:${measPos.X.toFixed(0)}° J2:${measPos.Y.toFixed(0)}° J3:${measPos.Z.toFixed(0)}° J4:${measPos.A.toFixed(0)}°`, 10, 16);
 
       } else {
-        const padL = 44, padR = 14, padT = 24, padB = 22;
+        const padL = 48, padR = 14, padT = 24, padB = 22;
         const pw = W - padL - padR, ph = H - padT - padB;
 
         ctx.strokeStyle = '#171717';
@@ -2417,8 +2740,13 @@
           ctx.beginPath(); ctx.moveTo(gx, padT); ctx.lineTo(gx, padT + ph); ctx.stroke();
         }
 
+        // Slice telemetry strictly to selected timeWindowSec (e.g. 5s = 100 pts, 12s = 240 pts, 30s = 600 pts)
+        const maxPts = Math.min(MAX_BUFFER, timeWindowSec * 20);
+        const slice = telemetry.length > maxPts ? telemetry.slice(telemetry.length - maxPts) : telemetry;
+        const ax = graphAxis;
+        const xForIdx = i => padL + (i / Math.max(1, maxPts - 1)) * pw;
+
         if (graphMode === 'workspace') {
-          // GRAPH 02: 2D SIDE WORKSPACE + CLICK-TO-REACH INVERSE KINEMATICS
           ctx.fillStyle = '#f5f5f5';
           ctx.fillText(`-- PROJECTED POSE`, padL, 14);
           ctx.fillStyle = '#e52521';
@@ -2429,12 +2757,8 @@
           const origY = padT + ph - 12;
           const shX = origX, shY = origY - ARM_GEOM.z0 * scale;
 
-          // Max reach envelope arc
-          ctx.strokeStyle = 'rgba(229, 37, 33, 0.22)';
-          ctx.setLineDash([3, 4]);
-          ctx.beginPath();
-          ctx.arc(shX, shY, (ARM_GEOM.L1 + ARM_GEOM.L2) * scale, -Math.PI * 0.55, Math.PI * 0.42);
-          ctx.stroke();
+          ctx.strokeStyle = 'rgba(229, 37, 33, 0.22)'; ctx.setLineDash([3, 4]);
+          ctx.beginPath(); ctx.arc(shX, shY, (ARM_GEOM.L1 + ARM_GEOM.L2) * scale, -Math.PI * 0.55, Math.PI * 0.42); ctx.stroke();
           ctx.setLineDash([]);
 
           ctx.strokeStyle = '#2b2b2b';
@@ -2443,15 +2767,12 @@
           const pFK = fk3D(0, projTarget.Y, projTarget.Z);
           const mFK = fk3D(0, measPos.Y, measPos.Z);
 
-          ctx.strokeStyle = 'rgba(255,255,255,0.4)';
-          ctx.lineWidth = 2;
-          ctx.setLineDash([4, 4]);
+          ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 2; ctx.setLineDash([4, 4]);
           ctx.beginPath();
           ctx.moveTo(shX, shY);
           ctx.lineTo(origX + pFK.elb.r * scale, origY - pFK.elb.z * scale);
           ctx.lineTo(origX + pFK.tip.r * scale, origY - pFK.tip.z * scale);
-          ctx.stroke();
-          ctx.setLineDash([]);
+          ctx.stroke(); ctx.setLineDash([]);
 
           ctx.strokeStyle = '#555'; ctx.lineWidth = 5;
           ctx.beginPath(); ctx.moveTo(origX, origY); ctx.lineTo(shX, shY); ctx.stroke();
@@ -2462,133 +2783,156 @@
           ctx.beginPath(); ctx.moveTo(shX, shY); ctx.lineTo(elbX, elbY); ctx.lineTo(tipX, tipY); ctx.stroke();
 
           [[origX, origY, '#666'], [shX, shY, '#fff'], [elbX, elbY, '#fff'], [tipX, tipY, '#e52521']].forEach(([jx, jy, c]) => {
-            ctx.fillStyle = c;
-            ctx.beginPath(); ctx.arc(jx, jy, 4.5, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = c; ctx.beginPath(); ctx.arc(jx, jy, 4.5, 0, Math.PI * 2); ctx.fill();
           });
 
         } else if (graphMode === 'resistance') {
           ctx.fillStyle = '#f5f5f5';
-          ctx.fillText(`-- PROJECTED LOAD (%)`, padL, 14);
+          ctx.fillText(`-- PROJ LOAD [${ax} ${gearboxes[ax].ratio}:1]`, padL, 14);
           ctx.fillStyle = '#e52521';
-          ctx.fillText(`━━ MEASURED RESISTANCE [${selectedMotor}]`, padL + 150, 14);
+          ctx.fillText(`━━ MEASURED RESISTANCE`, padL + 175, 14);
 
           ctx.fillStyle = '#777';
           ctx.fillText('100%', 6, padT + 4);
           ctx.fillText(' 50%', 6, padT + ph / 2 + 3);
           ctx.fillText('  0%', 6, padT + ph);
+          ctx.fillText(`-${timeWindowSec}s`, padL, H - 6);
+          ctx.fillText('NOW', padL + pw - 22, H - 6);
 
-          // Draw Cobot Guard Threshold line if enabled
           if (safetyGuardEnabled) {
             const lim = Number(document.getElementById('guardLimitSlider').value || 38);
             const ly = padT + ph - (Math.min(100, 20 + lim) / 100) * ph;
-            ctx.strokeStyle = 'rgba(229, 37, 33, 0.55)';
-            ctx.setLineDash([2, 3]);
+            ctx.strokeStyle = 'rgba(229, 37, 33, 0.55)'; ctx.setLineDash([2, 3]);
             ctx.beginPath(); ctx.moveTo(padL, ly); ctx.lineTo(padL + pw, ly); ctx.stroke();
             ctx.setLineDash([]);
           }
 
-          if (telemetry.length >= 2) {
+          if (slice.length >= 2) {
+            const offset = maxPts - slice.length;
             ctx.fillStyle = 'rgba(229, 37, 33, 0.22)';
             ctx.beginPath();
-            telemetry.forEach((pt, i) => {
-              const px = padL + (i / (MAX_SAMPLES - 1)) * pw;
-              const py = padT + ph - (Math.max(pt.mLoad, pt.pLoad) / 100) * ph;
+            slice.forEach((pt, i) => {
+              const d = pt.axes[ax];
+              const px = xForIdx(i + offset);
+              const py = padT + ph - (Math.max(d.mLoad, d.pLoad) / 100) * ph;
               if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
             });
-            for (let i = telemetry.length - 1; i >= 0; i--) {
-              const px = padL + (i / (MAX_SAMPLES - 1)) * pw;
-              const py = padT + ph - (telemetry[i].pLoad / 100) * ph;
-              ctx.lineTo(px, py);
+            for (let i = slice.length - 1; i >= 0; i--) {
+              const d = slice[i].axes[ax];
+              ctx.lineTo(xForIdx(i + offset), padT + ph - (d.pLoad / 100) * ph);
             }
-            ctx.closePath();
-            ctx.fill();
+            ctx.closePath(); ctx.fill();
 
             ctx.strokeStyle = '#d0d0d0'; ctx.lineWidth = 1.4; ctx.setLineDash([5, 4]);
             ctx.beginPath();
-            telemetry.forEach((pt, i) => {
-              const px = padL + (i / (MAX_SAMPLES - 1)) * pw;
-              const py = padT + ph - (pt.pLoad / 100) * ph;
+            slice.forEach((pt, i) => {
+              const px = xForIdx(i + offset), py = padT + ph - (pt.axes[ax].pLoad / 100) * ph;
               if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
             });
             ctx.stroke(); ctx.setLineDash([]);
 
             ctx.strokeStyle = '#e52521'; ctx.lineWidth = 2.1;
             ctx.beginPath();
-            telemetry.forEach((pt, i) => {
-              const px = padL + (i / (MAX_SAMPLES - 1)) * pw;
-              const py = padT + ph - (pt.mLoad / 100) * ph;
+            slice.forEach((pt, i) => {
+              const px = xForIdx(i + offset), py = padT + ph - (pt.axes[ax].mLoad / 100) * ph;
               if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
             });
             ctx.stroke();
+
+            drawCrosshairTooltip(ctx, slice, padL, padT, pw, ph, s => {
+              const d = s.axes[ax];
+              return [`T: ${s.t.toFixed(1)}s  AXIS: ${ax}`, `MEAS: ${d.mLoad.toFixed(1)}%  PROJ: ${d.pLoad.toFixed(1)}%`, `DELTA: +${Math.max(0, d.mLoad - d.pLoad).toFixed(1)}%  SG:${d.sg}`];
+            });
           }
 
         } else if (graphMode === 'trajectory') {
           ctx.fillStyle = '#f5f5f5';
-          ctx.fillText(`-- PROJECTED ANGLE (${selectedMotor})`, padL, 14);
+          ctx.fillText(`-- PROJ ANGLE [${ax}]`, padL, 14);
           ctx.fillStyle = '#e52521';
-          ctx.fillText(`━━ LIVE MEASURED ANGLE (${selectedMotor})`, padL + 165, 14);
+          ctx.fillText(`━━ MEASURED ANGLE [${ax}]`, padL + 145, 14);
 
-          let maxAbs = 180;
-          telemetry.forEach(pt => { maxAbs = Math.max(maxAbs, Math.abs(pt.pPos) * 1.1, Math.abs(pt.mPos) * 1.1); });
+          let minV = -45, maxV = 45;
+          slice.forEach(pt => {
+            const d = pt.axes[ax];
+            minV = Math.min(minV, d.pPos, d.mPos);
+            maxV = Math.max(maxV, d.pPos, d.mPos);
+          });
+          const padSpan = Math.max(15, (maxV - minV) * 0.15);
+          minV -= padSpan; maxV += padSpan;
+          const yOf = v => padT + ph - ((v - minV) / (maxV - minV)) * ph;
 
           ctx.fillStyle = '#777';
-          ctx.fillText(`+${Math.round(maxAbs)}°`, 2, padT + 4);
-          ctx.fillText(`  0°`, 8, padT + ph / 2 + 3);
-          ctx.fillText(`-${Math.round(maxAbs)}°`, 2, padT + ph);
+          ctx.fillText(`${Math.round(maxV)}°`, 4, padT + 4);
+          ctx.fillText(`${Math.round((maxV + minV) / 2)}°`, 4, padT + ph / 2 + 3);
+          ctx.fillText(`${Math.round(minV)}°`, 4, padT + ph);
+          ctx.fillText(`-${timeWindowSec}s`, padL, H - 6);
+          ctx.fillText('NOW', padL + pw - 22, H - 6);
 
-          if (telemetry.length >= 2) {
+          if (slice.length >= 2) {
+            const offset = maxPts - slice.length;
             ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; ctx.setLineDash([5, 4]);
             ctx.beginPath();
-            telemetry.forEach((pt, i) => {
-              const px = padL + (i / (MAX_SAMPLES - 1)) * pw;
-              const py = padT + ph / 2 - (pt.pPos / maxAbs) * (ph / 2);
+            slice.forEach((pt, i) => {
+              const px = xForIdx(i + offset), py = yOf(pt.axes[ax].pPos);
               if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
             });
             ctx.stroke(); ctx.setLineDash([]);
 
             ctx.strokeStyle = '#e52521'; ctx.lineWidth = 2.0;
             ctx.beginPath();
-            telemetry.forEach((pt, i) => {
-              const px = padL + (i / (MAX_SAMPLES - 1)) * pw;
-              const py = padT + ph / 2 - (pt.mPos / maxAbs) * (ph / 2);
+            slice.forEach((pt, i) => {
+              const px = xForIdx(i + offset), py = yOf(pt.axes[ax].mPos);
               if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
             });
             ctx.stroke();
+
+            drawCrosshairTooltip(ctx, slice, padL, padT, pw, ph, s => {
+              const d = s.axes[ax];
+              return [`T: ${s.t.toFixed(1)}s  AXIS: ${ax}`, `PROJ: ${d.pPos.toFixed(1)}°`, `MEAS: ${d.mPos.toFixed(1)}°  LAG:${Math.abs(d.pPos - d.mPos).toFixed(1)}°`];
+            });
           }
 
         } else if (graphMode === 'velocity') {
-          const maxV = Math.max(100, getSpeedDegSec() * 1.35);
+          let maxV = Math.max(60, getSpeedDegSec() * 1.25);
+          slice.forEach(pt => { maxV = Math.max(maxV, pt.axes[ax].pVel * 1.1, pt.axes[ax].mVel * 1.1); });
+
           ctx.fillStyle = '#f5f5f5';
-          ctx.fillText(`-- PROJECTED VEL (°/s)`, padL, 14);
+          ctx.fillText(`-- PROJ VEL (°/s) [${ax}]`, padL, 14);
           ctx.fillStyle = '#e52521';
-          ctx.fillText(`━━ MEASURED VEL [${selectedMotor}]`, padL + 160, 14);
+          ctx.fillText(`━━ MEASURED VEL [${ax}]`, padL + 165, 14);
 
           ctx.fillStyle = '#777';
           ctx.fillText(`${Math.round(maxV)}`, 8, padT + 4);
-          ctx.fillText(`0`, 20, padT + ph);
+          ctx.fillText(`${Math.round(maxV / 2)}`, 8, padT + ph / 2 + 3);
+          ctx.fillText(`0`, 22, padT + ph);
+          ctx.fillText(`-${timeWindowSec}s`, padL, H - 6);
+          ctx.fillText('NOW', padL + pw - 22, H - 6);
 
-          if (telemetry.length >= 2) {
+          if (slice.length >= 2) {
+            const offset = maxPts - slice.length;
             ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; ctx.setLineDash([5, 4]);
             ctx.beginPath();
-            telemetry.forEach((pt, i) => {
-              const px = padL + (i / (MAX_SAMPLES - 1)) * pw;
-              const py = padT + ph - Math.min(1, pt.pVel / maxV) * ph;
+            slice.forEach((pt, i) => {
+              const px = xForIdx(i + offset), py = padT + ph - Math.min(1, pt.axes[ax].pVel / maxV) * ph;
               if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
             });
             ctx.stroke(); ctx.setLineDash([]);
 
             ctx.strokeStyle = '#e52521'; ctx.lineWidth = 2.0;
             ctx.beginPath();
-            telemetry.forEach((pt, i) => {
-              const px = padL + (i / (MAX_SAMPLES - 1)) * pw;
-              const py = padT + ph - Math.min(1, pt.mVel / maxV) * ph;
+            slice.forEach((pt, i) => {
+              const px = xForIdx(i + offset), py = padT + ph - Math.min(1, pt.axes[ax].mVel / maxV) * ph;
               if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
             });
             ctx.stroke();
+
+            drawCrosshairTooltip(ctx, slice, padL, padT, pw, ph, s => {
+              const d = s.axes[ax];
+              return [`T: ${s.t.toFixed(1)}s  AXIS: ${ax}`, `PROJ: ${d.pVel.toFixed(1)} °/s`, `MEAS: ${d.mVel.toFixed(1)} °/s`];
+            });
           }
 
         } else if (graphMode === 'multiaxis') {
-          // GRAPH 06: ALL 4 MOTORS SYNCHRONIZED TRACE
           const styles = [
             { ax: 'X', col: '#e52521', dash: [], lbl: 'J1[X]' },
             { ax: 'Y', col: '#ffffff', dash: [], lbl: 'J2[Y]' },
@@ -2600,32 +2944,42 @@
             ctx.fillText(`${s.dash.length ? '--' : '━━'} ${s.lbl}`, padL + idx * 78, 14);
           });
 
-          let maxAbs = 180;
-          telemetry.forEach(pt => {
-            if (pt.allMeas) {
-              ['X', 'Y', 'Z', 'A'].forEach(k => { maxAbs = Math.max(maxAbs, Math.abs(pt.allMeas[k]) * 1.1); });
-            }
+          let minV = -45, maxV = 45;
+          slice.forEach(pt => {
+            ['X', 'Y', 'Z', 'A'].forEach(k => {
+              minV = Math.min(minV, pt.axes[k].mPos);
+              maxV = Math.max(maxV, pt.axes[k].mPos);
+            });
           });
-          ctx.fillStyle = '#777';
-          ctx.fillText(`+${Math.round(maxAbs)}°`, 2, padT + 4);
-          ctx.fillText(`  0°`, 8, padT + ph / 2 + 3);
-          ctx.fillText(`-${Math.round(maxAbs)}°`, 2, padT + ph);
+          const padSpan = Math.max(15, (maxV - minV) * 0.15);
+          minV -= padSpan; maxV += padSpan;
+          const yOf = v => padT + ph - ((v - minV) / (maxV - minV)) * ph;
 
-          if (telemetry.length >= 2) {
+          ctx.fillStyle = '#777';
+          ctx.fillText(`${Math.round(maxV)}°`, 4, padT + 4);
+          ctx.fillText(`${Math.round((maxV + minV) / 2)}°`, 4, padT + ph / 2 + 3);
+          ctx.fillText(`${Math.round(minV)}°`, 4, padT + ph);
+          ctx.fillText(`-${timeWindowSec}s`, padL, H - 6);
+          ctx.fillText('NOW', padL + pw - 22, H - 6);
+
+          if (slice.length >= 2) {
+            const offset = maxPts - slice.length;
             styles.forEach(s => {
-              ctx.strokeStyle = s.col;
-              ctx.lineWidth = 1.7;
-              ctx.setLineDash(s.dash);
+              ctx.strokeStyle = s.col; ctx.lineWidth = 1.7; ctx.setLineDash(s.dash);
               ctx.beginPath();
-              telemetry.forEach((pt, i) => {
-                const v = pt.allMeas ? pt.allMeas[s.ax] : 0;
-                const px = padL + (i / (MAX_SAMPLES - 1)) * pw;
-                const py = padT + ph / 2 - (v / maxAbs) * (ph / 2);
+              slice.forEach((pt, i) => {
+                const px = xForIdx(i + offset), py = yOf(pt.axes[s.ax].mPos);
                 if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
               });
               ctx.stroke();
             });
             ctx.setLineDash([]);
+
+            drawCrosshairTooltip(ctx, slice, padL, padT, pw, ph, s => [
+              `T: ${s.t.toFixed(1)}s`,
+              `X:${s.axes.X.mPos.toFixed(0)}°  Y:${s.axes.Y.mPos.toFixed(0)}°`,
+              `Z:${s.axes.Z.mPos.toFixed(0)}°  A:${s.axes.A.mPos.toFixed(0)}°`
+            ]);
           }
         }
       }
@@ -2676,10 +3030,7 @@
       persistApps();
     }
 
-    function abortRoutine() {
-      routineAbort = true;
-      quickStop();
-    }
+    function abortRoutine() { routineAbort = true; quickStop(); }
 
     async function runApp(id, loop = false) {
       const app = apps.find(a => a.id === id);
@@ -2694,7 +3045,7 @@
           const clean = lines[idx].split(';')[0].trim();
           document.getElementById('routineStatusTxt').textContent = `${app.name} [${idx + 1}/${lines.length}]`;
           if (writer) await sendAndWait(clean);
-          else { interceptProjectedGcode(clean); await new Promise(r => setTimeout(r, 420)); }
+          else { interceptProjectedGcode(clean); await new Promise(r => setTimeout(r, 320)); }
         }
       } while (loop && !routineAbort);
       document.getElementById('routineStatusRow').style.display = 'none';
@@ -2736,7 +3087,7 @@
     }
 
     function exportDB() {
-      const blob = new Blob([JSON.stringify({ apps, teachWaypoints }, null, 2)], { type: 'application/json' });
+      const blob = new Blob([JSON.stringify({ apps, teachWaypoints, gearboxes }, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
       a.download = 'ender-arm-studio-backup.json';
@@ -2751,16 +3102,17 @@
         try {
           const parsed = JSON.parse(r.result);
           if (Array.isArray(parsed)) { apps = parsed; persistApps(); }
-          else if (parsed && Array.isArray(parsed.apps)) {
-            apps = parsed.apps; persistApps();
+          else if (parsed) {
+            if (Array.isArray(parsed.apps)) { apps = parsed.apps; persistApps(); }
             if (Array.isArray(parsed.teachWaypoints)) { teachWaypoints = parsed.teachWaypoints; persistWaypoints(); }
+            if (parsed.gearboxes) { gearboxes = parsed.gearboxes; saveGearboxes(); renderGearboxes(); }
           }
         } catch { alert('Invalid JSON file.'); }
       };
       r.readAsText(file);
     }
 
-    renderJoints();
+    renderGearboxes();
     renderWaypoints();
     renderApps();
     syncIKFromCurrentFK();
