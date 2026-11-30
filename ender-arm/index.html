@@ -247,6 +247,28 @@
       gap: 6px;
     }
     .axis-row.disabled { opacity: 0.4; }
+    .axis-row.limit-hit { border-color: var(--red); box-shadow: inset 2px 0 0 var(--red); }
+    .limit-bar {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-family: var(--mono);
+      font-size: 9px;
+      color: var(--muted);
+      padding-top: 2px;
+      flex-wrap: wrap;
+    }
+    .limit-bar input[type="number"] {
+      width: 58px;
+      padding: 2px 5px;
+      font-size: 10px;
+    }
+    .limit-badge {
+      color: var(--red);
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      margin-left: auto;
+    }
     .axis-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .axis-name {
       font-weight: 600;
@@ -790,8 +812,9 @@
       <!-- JOINT POSITIONING -->
       <div class="panel">
         <div class="panel-head">
-          <div class="panel-title">Joint Positioning</div>
+          <div class="panel-title">Joint Positioning &amp; Software Limits</div>
           <div class="row">
+            <button id="softLimBtn" class="sm active-state" onclick="toggleSoftLimits()" title="Clamp all motor moves (keys, sliders, pad, IK, routines) inside each joint's MIN/MAX angles">Limits: ON</button>
             <button id="stepBtn1" class="sm" onclick="setStepSize(1, this)">1°</button>
             <button id="stepBtn5" class="sm" onclick="setStepSize(5, this)">5°</button>
             <button id="stepBtn15" class="sm active-state" onclick="setStepSize(15, this)">15°</button>
@@ -1093,20 +1116,99 @@
 
     let apps = JSON.parse(localStorage.getItem('ender_arm_apps_v3') || localStorage.getItem('ender_arm_apps_v2') || 'null') || DEFAULT_APPS;
 
+    let softLimitsEnabled = true;
+    const lastLimitWarnMs = { X: 0, Y: 0, Z: 0, A: 0, G: 0 };
+
     const savedCfg = JSON.parse(localStorage.getItem('ender_arm_joint_cfg') || 'null');
     if (savedCfg) {
+      if (typeof savedCfg._softLimitsEnabled === 'boolean') softLimitsEnabled = savedCfg._softLimitsEnabled;
       JOINTS.forEach(j => {
         if (savedCfg[j.id]) {
           j.enabled = savedCfg[j.id].enabled;
           j.invert = savedCfg[j.id].invert;
+          if (typeof savedCfg[j.id].min === 'number') j.min = savedCfg[j.id].min;
+          if (typeof savedCfg[j.id].max === 'number') j.max = savedCfg[j.id].max;
         }
       });
     }
 
     function saveJointCfg() {
-      const cfg = {};
-      JOINTS.forEach(j => { cfg[j.id] = { enabled: j.enabled, invert: j.invert }; });
+      const cfg = { _softLimitsEnabled: softLimitsEnabled };
+      JOINTS.forEach(j => { cfg[j.id] = { enabled: j.enabled, invert: j.invert, min: j.min, max: j.max }; });
       localStorage.setItem('ender_arm_joint_cfg', JSON.stringify(cfg));
+    }
+
+    function toggleSoftLimits() {
+      softLimitsEnabled = !softLimitsEnabled;
+      const btn = document.getElementById('softLimBtn');
+      if (btn) {
+        btn.textContent = `Limits: ${softLimitsEnabled ? 'ON' : 'OFF'}`;
+        btn.classList.toggle('active-state', softLimitsEnabled);
+      }
+      if (!softLimitsEnabled) {
+        JOINTS.forEach(j => {
+          const card = document.getElementById(`card-${j.id}`);
+          const badge = document.getElementById(`lim-${j.id}`);
+          if (card) card.classList.remove('limit-hit');
+          if (badge) badge.textContent = '';
+        });
+      }
+      saveJointCfg();
+      log(`SOFTWARE LIMITS ${softLimitsEnabled ? 'ENABLED (ENFORCING MIN/MAX)' : 'DISABLED (UNLIMITED SPIN)'}`);
+    }
+
+    function updateJointLimit(id, bound, rawVal) {
+      const j = JOINTS.find(x => x.id === id);
+      if (!j) return;
+      const v = Number(rawVal);
+      if (Number.isNaN(v)) return;
+      if (bound === 'min') {
+        j.min = Math.min(v, j.max - 1);
+      } else {
+        j.max = Math.max(v, j.min + 1);
+      }
+      saveJointCfg();
+      renderJoints();
+      log(`LIMIT SET [${id}]: ${j.min}° to ${j.max}°`);
+    }
+
+    function setLimitHere(id, bound) {
+      const j = JOINTS.find(x => x.id === id);
+      if (!j) return;
+      const cur = id === 'G' ? j.val : Math.round(j.invert ? -cmdPos[id] : cmdPos[id]);
+      if (bound === 'min') {
+        j.min = cur;
+        if (j.max <= j.min) j.max = j.min + 5;
+      } else {
+        j.max = cur;
+        if (j.min >= j.max) j.min = j.max - 5;
+      }
+      saveJointCfg();
+      renderJoints();
+      log(`TAUGHT ${bound.toUpperCase()} LIMIT [${id}] = ${cur}°`);
+    }
+
+    function clampUiAngle(id, uiDeg) {
+      const j = JOINTS.find(x => x.id === id);
+      if (!j || !softLimitsEnabled) return { val: uiDeg, hit: '' };
+      if (uiDeg < j.min) return { val: j.min, hit: 'MIN LIMIT' };
+      if (uiDeg > j.max) return { val: j.max, hit: 'MAX LIMIT' };
+      return { val: uiDeg, hit: '' };
+    }
+
+    function markLimitHitUI(id, hitLabel) {
+      const card = document.getElementById(`card-${id}`);
+      const badge = document.getElementById(`lim-${id}`);
+      if (card) card.classList.toggle('limit-hit', !!hitLabel);
+      if (badge) badge.textContent = hitLabel;
+      if (hitLabel) {
+        const now = performance.now();
+        if (now - (lastLimitWarnMs[id] || 0) > 1200) {
+          lastLimitWarnMs[id] = now;
+          playTone(440, 0.07);
+          log(`SOFT LIMIT HIT [${id}]: ${hitLabel}`);
+        }
+      }
     }
 
     function log(msg, cls = 'sys') {
@@ -1288,11 +1390,19 @@
       const j2Deg = (th1 * 180) / Math.PI - ARM_GEOM.j2HomeDeg;
       const j3Deg = (th2 * 180) / Math.PI - ARM_GEOM.j3HomeWorldDeg - j2Deg;
 
+      const jX = JOINTS.find(j => j.id === 'X');
+      const jY = JOINTS.find(j => j.id === 'Y');
+      const jZ = JOINTS.find(j => j.id === 'Z');
+      const limX = softLimitsEnabled ? Math.max(jX.min, Math.min(jX.max, j1Deg)) : j1Deg;
+      const limY = softLimitsEnabled ? Math.max(jY.min, Math.min(jY.max, j2Deg)) : j2Deg;
+      const limZ = softLimitsEnabled ? Math.max(jZ.min, Math.min(jZ.max, j3Deg)) : j3Deg;
+      const hitJointLim = (limX !== j1Deg || limY !== j2Deg || limZ !== j3Deg);
+
       return {
-        valid: !clamped,
-        X: Math.max(-180, Math.min(180, j1Deg)),
-        Y: Math.max(-75, Math.min(95, j2Deg)),
-        Z: Math.max(-100, Math.min(100, j3Deg))
+        valid: !clamped && !hitJointLim,
+        X: limX,
+        Y: limY,
+        Z: limZ
       };
     }
 
@@ -1783,9 +1893,27 @@
       });
     }
 
+    function clampGcodeLineIfNeeded(line) {
+      if (!softLimitsEnabled) return line;
+      const up = line.toUpperCase().trim();
+      if (!(up.startsWith('G0 ') || up.startsWith('G1 '))) return line;
+      return line.replace(/\b([XYZA])(-?\d+\.?\d*)/gi, (match, axRaw, numStr) => {
+        const ax = axRaw.toUpperCase();
+        const j = JOINTS.find(x => x.id === ax);
+        if (!j) return match;
+        const hwVal = Number(numStr);
+        const uiVal = j.invert ? -hwVal : hwVal;
+        const res = clampUiAngle(ax, uiVal);
+        if (res.hit) markLimitHitUI(ax, res.hit);
+        const clampedHw = j.invert ? -res.val : res.val;
+        return `${ax}${Number(clampedHw.toFixed(2))}`;
+      });
+    }
+
     function enqueueCmd(line, silent = false) {
-      const clean = line.split(';')[0].trim();
+      let clean = line.split(';')[0].trim();
       if (!clean) return Promise.resolve();
+      clean = clampGcodeLineIfNeeded(clean);
       interceptProjectedGcode(clean);
       if (!writer) {
         if (!silent) log('SIMULATED: ' + clean);
@@ -1807,7 +1935,17 @@
       const parts = [];
       ['X', 'Y', 'Z', 'A'].forEach(ax => {
         if (axesObj[ax] !== undefined) {
-          const v = Number(axesObj[ax].toFixed(2));
+          const j = JOINTS.find(x => x.id === ax);
+          let hwVal = Number(axesObj[ax]);
+          if (j && softLimitsEnabled) {
+            const uiVal = j.invert ? -hwVal : hwVal;
+            const res = clampUiAngle(ax, uiVal);
+            markLimitHitUI(ax, res.hit);
+            hwVal = j.invert ? -res.val : res.val;
+          } else {
+            markLimitHitUI(ax, '');
+          }
+          const v = Number(hwVal.toFixed(2));
           cmdPos[ax] = v;
           projTarget[ax] = v;
           parts.push(`${ax}${v}`);
@@ -1890,8 +2028,9 @@
     function sendCmd(cmd) { return enqueueCmd(cmd, false); }
 
     function sendAndWait(cmd, timeoutMs = 15000) {
-      const clean = cmd.split(';')[0].trim();
+      let clean = cmd.split(';')[0].trim();
       if (!clean) return Promise.resolve();
+      clean = clampGcodeLineIfNeeded(clean);
       interceptProjectedGcode(clean);
       if (!writer) return Promise.resolve();
       return new Promise(resolve => {
@@ -2053,9 +2192,18 @@
           </div>
           <div class="axis-ctrl">
             <button class="sm" onclick="jog('${j.id}', -${stepSize})">-${stepSize}</button>
-            <input type="range" id="slider-${j.id}" min="${j.min}" max="${j.max}" value="${j.val}"
+            <input type="range" id="slider-${j.id}" min="${j.min}" max="${j.max}" value="${Math.max(j.min, Math.min(j.max, j.val))}"
               oninput="onSliderInput('${j.id}', this.value)" />
             <button class="sm" onclick="jog('${j.id}', ${stepSize})">+${stepSize}</button>
+          </div>
+          <div class="limit-bar">
+            <span>MIN</span>
+            <input type="number" value="${j.min}" title="Minimum travel angle (°)" onchange="updateJointLimit('${j.id}', 'min', this.value)" />
+            <button class="xs" onclick="setLimitHere('${j.id}', 'min')" title="Set current position as MIN limit">Set Min</button>
+            <span>MAX</span>
+            <input type="number" value="${j.max}" title="Maximum travel angle (°)" onchange="updateJointLimit('${j.id}', 'max', this.value)" />
+            <button class="xs" onclick="setLimitHere('${j.id}', 'max')" title="Set current position as MAX limit">Set Max</button>
+            <span class="limit-badge" id="lim-${j.id}"></span>
           </div>
         `;
         c.appendChild(div);
@@ -2105,8 +2253,10 @@
 
     function jog(id, delta) {
       const j = JOINTS.find(x => x.id === id);
-      j.val = Math.max(j.min, Math.min(j.max, j.val + delta));
-      document.getElementById(`slider-${id}`).value = j.val;
+      const res = clampUiAngle(id, j.val + delta);
+      j.val = res.val;
+      markLimitHitUI(id, res.hit);
+      document.getElementById(`slider-${id}`).value = Math.max(j.min, Math.min(j.max, j.val));
       document.getElementById(`val-${id}`).textContent = `${j.val}°`;
       if (!j.enabled) toggleAxisEnabled(id, true);
       if (id === 'G') {
@@ -3177,6 +3327,14 @@
       };
       r.readAsText(file);
     }
+
+    (function syncSoftLimBtn() {
+      const btn = document.getElementById('softLimBtn');
+      if (btn) {
+        btn.textContent = `Limits: ${softLimitsEnabled ? 'ON' : 'OFF'}`;
+        btn.classList.toggle('active-state', softLimitsEnabled);
+      }
+    })();
 
     renderGearboxes();
     renderWaypoints();
