@@ -1055,7 +1055,9 @@
     const cmdQueue = [];
     let pendingMotion = null;
     let serialBusy = false;
+    let serialBusySince = 0;
     let currentOkResolver = null;
+    let currentLineIsWait = false;
 
     const heldKeys = new Set();
     let padVec = { x: 0, y: 0, active: false };
@@ -1824,6 +1826,18 @@
       pumpSerial();
     }
 
+    function flushSerialQueue() {
+      pendingMotion = null;
+      cmdQueue.splice(0).forEach(it => it.resolve && it.resolve());
+      if (currentOkResolver) {
+        const res = currentOkResolver;
+        currentOkResolver = null;
+        res();
+      }
+      serialBusy = false;
+      serialBusySince = 0;
+    }
+
     async function pumpSerial() {
       if (serialBusy || !writer) return;
       serialBusy = true;
@@ -1835,20 +1849,24 @@
           } else {
             const m = pendingMotion;
             pendingMotion = null;
-            item = { line: m, silent: false, resolve: null };
+            item = { line: m, silent: false, resolve: null, timeoutMs: 750 };
           }
+          serialBusySince = performance.now();
+          currentLineIsWait = (item.timeoutMs || 750) > 2000;
           if (!item.silent) log('>> ' + item.line, 'tx');
-          await sendOneLineWaitOk(item.line, item.timeoutMs || 2000);
+          await sendOneLineWaitOk(item.line, item.timeoutMs || 750);
           if (item.resolve) item.resolve();
         }
       } catch (err) {
         log('SERIAL WRITE ERR: ' + err.message);
       } finally {
         serialBusy = false;
+        serialBusySince = 0;
+        currentLineIsWait = false;
       }
     }
 
-    function sendOneLineWaitOk(line, timeoutMs = 2000) {
+    function sendOneLineWaitOk(line, timeoutMs = 750) {
       return new Promise(async resolve => {
         if (!writer) { resolve(); return; }
         let done = false;
@@ -1958,8 +1976,7 @@
       routineAbort = true;
       holdSpinDir = 0;
       clearAllHeldKeys();
-      pendingMotion = null;
-      cmdQueue.splice(0).forEach(it => it.resolve && it.resolve());
+      flushSerialQueue();
       ['X', 'Y', 'Z', 'A'].forEach(ax => { projTarget[ax] = projPos[ax]; cmdPos[ax] = projPos[ax]; });
       syncSlidersFromCmdPos();
       if (writer) {
@@ -1975,8 +1992,7 @@
       safetyTripped = false;
       holdSpinDir = 0;
       clearAllHeldKeys();
-      pendingMotion = null;
-      cmdQueue.splice(0).forEach(it => it.resolve && it.resolve());
+      flushSerialQueue();
       document.getElementById('sweepBtn').textContent = 'Sweep Loop';
       document.getElementById('sweepBtn').classList.remove('active');
       document.getElementById('routineStatusRow').style.display = 'none';
@@ -1990,6 +2006,7 @@
         await enqueueCmd('M999', false);
         await enqueueCmd('G90', true);
         await enqueueCmd('G92 X0 Y0 Z0 A0', false);
+        await enqueueCmd('M17', true);
         await enqueueCmd('M122 S0', true);
       }
       log('SYSTEM RESET COMPLETE');
@@ -2074,12 +2091,13 @@
       const j = JOINTS.find(x => x.id === id);
       j.val = Number(val);
       document.getElementById(`val-${id}`).textContent = `${j.val}°`;
-      if (id !== 'G' && j.enabled) {
+      if (!j.enabled) toggleAxisEnabled(id, true);
+      if (id !== 'G') {
         const hw = hwAngle(j, j.val);
         if (liveFollow) scheduleMotion({ [id]: hw }, getFeedrate());
         else { projTarget[id] = hw; cmdPos[id] = hw; }
         syncIKFromCurrentFK();
-      } else if (id === 'G' && liveFollow && j.enabled) {
+      } else if (id === 'G' && liveFollow) {
         if (isRecordingMotion) recordedFrames.push(`M280 P0 S${j.val}`);
         if (writer) enqueueCmd(`M280 P0 S${j.val}`);
       }
@@ -2163,12 +2181,30 @@
     function vKeyUp(k)   { if (heldKeys.has(k))  { heldKeys.delete(k); updateKeyCapUI(); } }
     function clearAllHeldKeys() { heldKeys.clear(); padVec = { x: 0, y: 0, active: false }; updateKeyCapUI(); }
 
+    function isTextEntryElement(el) {
+      if (!el) return false;
+      const tag = (el.tagName || '').toUpperCase();
+      if (tag === 'TEXTAREA' || tag === 'SELECT') return true;
+      if (tag === 'INPUT') {
+        const t = (el.type || 'text').toLowerCase();
+        return ['text', 'number', 'search', 'password', 'email', 'url'].includes(t);
+      }
+      return false;
+    }
+
+    // Auto-blur range sliders & checkboxes after interaction so WASD keys never lose focus
+    document.addEventListener('pointerup', e => {
+      const t = e.target;
+      if (t && t.tagName === 'INPUT' && (t.type === 'range' || t.type === 'checkbox')) {
+        setTimeout(() => t.blur(), 0);
+      }
+    });
+
     document.addEventListener('keydown', e => {
-      if (!keyboardMode) return;
-      const tag = (e.target && e.target.tagName) || '';
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       const raw = e.key.toLowerCase();
       if (raw === 'escape') { e.preventDefault(); quickStop(); return; }
+      if (!keyboardMode) return;
+      if (isTextEntryElement(e.target)) return;
       if (raw === ' ') { if (!e.repeat) { e.preventDefault(); toggleGripperQuick(); } return; }
       if (raw === 't') { if (!e.repeat) { e.preventDefault(); captureTeachWaypoint(); } return; }
       const mapped = KEY_MAP[raw];
@@ -2239,6 +2275,10 @@
     setInterval(() => {
       pollGamepad();
       const now = performance.now();
+      // Watchdog: if serialBusy stuck > 900ms on a normal (non-M400) command, auto-unstick!
+      if (writer && serialBusy && !currentLineIsWait && serialBusySince > 0 && (now - serialBusySince) > 900) {
+        if (currentOkResolver) currentOkResolver();
+      }
       if (now < nextJogStepAt) return;
       if (writer && (serialBusy || pendingMotion !== null)) return;
 
@@ -2291,10 +2331,41 @@
       syncIKFromCurrentFK();
     }, 30);
 
+    function handleDisconnect(reason = '') {
+      flushSerialQueue();
+      document.getElementById('statusPill').classList.remove('online');
+      document.getElementById('statusText').textContent = 'OFFLINE';
+      document.getElementById('telemPill').classList.remove('online', 'warn');
+      document.getElementById('telemText').textContent = 'SENSOR: SIMULATED';
+      document.getElementById('simDragRow').style.display = 'flex';
+      document.getElementById('connectBtn').textContent = 'Connect USB';
+      document.getElementById('connectBtn').classList.add('primary');
+      hasHardwareStream = false;
+      writer = null;
+      reader = null;
+      port = null;
+      if (reason) log('DISCONNECTED: ' + reason);
+    }
+
+    async function disconnectSerial() {
+      try {
+        flushSerialQueue();
+        if (reader) { await reader.cancel().catch(() => {}); try { reader.releaseLock(); } catch {} }
+        if (writer) { try { writer.releaseLock(); } catch {} }
+        if (port)   { await port.close().catch(() => {}); }
+      } finally {
+        handleDisconnect('Closed by user');
+      }
+    }
+
     // =========================================================================
     // WEB SERIAL CONNECTION (AUTO-APPLIES CUSTOM PER-MOTOR GEARBOX RATIOS!)
     // =========================================================================
     async function connectSerial() {
+      if (writer || port) {
+        await disconnectSerial();
+        return;
+      }
       if (!('serial' in navigator)) {
         alert('Web Serial requires Chrome or Edge.');
         return;
@@ -2305,7 +2376,7 @@
         writer = port.writable.getWriter();
         document.getElementById('statusPill').classList.add('online');
         document.getElementById('statusText').textContent = 'ONLINE // 115200';
-        document.getElementById('connectBtn').textContent = 'Connected';
+        document.getElementById('connectBtn').textContent = 'Disconnect';
         document.getElementById('connectBtn').classList.remove('primary');
         document.getElementById('telemText').textContent = 'SENSOR: MODELLED';
         log('LINK ESTABLISHED: SKR MINI E3 V3.0');
@@ -2314,9 +2385,11 @@
         await new Promise(r => setTimeout(r, 200));
         await enqueueCmd('M999', true);
         await enqueueCmd('M122 S0', true);
+        await enqueueCmd('M211 S0', true);
         await enqueueCmd('G90', true);
         await enqueueCmd('G92 X0 Y0 Z0 A0', true);
         await enqueueCmd('M84 S0', true);
+        await enqueueCmd('M17', true);
         // Apply user's exact per-motor gearbox ratios immediately!
         const m92 = `M92 X${calcStepsPerDeg('X').toFixed(3)} Y${calcStepsPerDeg('Y').toFixed(3)} Z${calcStepsPerDeg('Z').toFixed(3)} A${calcStepsPerDeg('A').toFixed(3)}`;
         await enqueueCmd(m92, false);
@@ -2336,13 +2409,13 @@
 
     async function readLoop() {
       const decoder = new TextDecoderStream();
-      port.readable.pipeTo(decoder.writable);
+      port.readable.pipeTo(decoder.writable).catch(() => {});
       reader = decoder.readable.getReader();
       let buf = '';
       try {
         while (true) {
           const { value, done } = await reader.read();
-          if (done) break;
+          if (done) { handleDisconnect('Port closed'); break; }
           buf += value;
           const lines = buf.split('\n');
           buf = lines.pop();
@@ -2360,22 +2433,15 @@
               syncSlidersFromCmdPos();
               syncIKFromCurrentFK();
             }
-            if (l.startsWith('ok')) { if (currentOkResolver) currentOkResolver(); return; }
+            if (l === 'ok' || l.startsWith('ok ') || /(?:^|\s)ok(?:\s|$)/.test(l)) {
+              if (currentOkResolver) currentOkResolver();
+              return;
+            }
             if (!l.startsWith('echo:busy:')) log('<< ' + l, 'rx');
           });
         }
       } catch (err) {
-        document.getElementById('statusPill').classList.remove('online');
-        document.getElementById('statusText').textContent = 'OFFLINE';
-        document.getElementById('telemPill').classList.remove('online', 'warn');
-        document.getElementById('telemText').textContent = 'SENSOR: SIMULATED';
-        document.getElementById('simDragRow').style.display = 'flex';
-        document.getElementById('connectBtn').textContent = 'Connect USB';
-        document.getElementById('connectBtn').classList.add('primary');
-        hasHardwareStream = false;
-        serialBusy = false;
-        writer = null;
-        log('DISCONNECTED: ' + err.message);
+        handleDisconnect(err.message);
       }
     }
 
