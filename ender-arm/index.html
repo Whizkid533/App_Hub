@@ -520,7 +520,7 @@
   <header>
     <div class="brand">
       <div class="brand-title">ENDER-ARM <span>//</span> STUDIO</div>
-      <div id="versionPill" class="pill ver-pill" onclick="toggleVersionBanner()" title="Current Studio version — click for build info">v2.6</div>
+      <div id="versionPill" class="pill ver-pill" onclick="toggleVersionBanner()" title="Current Studio version — click for build info">v2.7</div>
       <div id="statusPill" class="pill"><span class="dot"></span><span id="statusText">OFFLINE</span></div>
       <div id="padPill" class="pill" title="Plug in any USB Gamepad"><span class="dot"></span><span id="padText">PAD: IDLE</span></div>
       <div id="telemPill" class="pill"><span id="telemText">SIMULATED</span></div>
@@ -946,8 +946,8 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v2.6';
-    const APP_BUILD_NOTE = 'Version badge + smooth 2-segment look-ahead keyboard jog';
+    const APP_VERSION = 'v2.7';
+    const APP_BUILD_NOTE = 'Smooth 2-key chord sync (18ms chord window + high-speed junction blend)';
     const ARM_GEOM = { z0: 105, L1: 135, L2: 174, j2HomeDeg: 18, j3HomeWorldDeg: 100 };
 
     const DEFAULT_LIMITS = {
@@ -1028,6 +1028,7 @@
     let gpVec  = { x: 0, y: 0, z: 0, a: 0, active: false };
     let gpPrevButtons = [];
     let motionEndTimeMs = 0;
+    let chordStartTimer = null;
 
     let graphMode = 'twin3d';
     let graphPaused = false;
@@ -1117,7 +1118,7 @@
         const b = document.getElementById('acc-' + p);
         if (b) b.classList.toggle('active-state', p === prof);
       });
-      const cfg = { smooth: [300, 0.15], balanced: [800, 0.50], snappy: [1600, 0.90] }[prof];
+      const cfg = { smooth: [400, 2.00], balanced: [900, 4.50], snappy: [1600, 8.00] }[prof];
       if (writer && cfg) {
         await enqueueCmd(`M204 P${cfg[0]} T${cfg[0]}`, true);
         await enqueueCmd(`M205 J${cfg[1].toFixed(2)}`, true);
@@ -1797,6 +1798,7 @@
     function flushSerialQueue() {
       pendingMotion = null;
       motionEndTimeMs = 0;
+      if (chordStartTimer) { clearTimeout(chordStartTimer); chordStartTimer = null; }
       cmdQueue.splice(0).forEach(it => it.resolve && it.resolve());
       if (currentOkResolver) { const res = currentOkResolver; currentOkResolver = null; res(); }
       serialBusy = false; serialBusySince = 0; currentLineIsWait = false;
@@ -2063,9 +2065,36 @@
     // =========================================================================
     const KEY_MAP = { arrowleft: 'a', arrowright: 'd', arrowup: 'w', arrowdown: 's', a: 'a', d: 'd', w: 'w', s: 's', q: 'q', e: 'e', z: 'z', c: 'c' };
     function updateKeyCapUI() { ['w', 'a', 's', 'd', 'q', 'e', 'z', 'c'].forEach(k => { const el = document.getElementById('kcap-' + k); if (el) el.classList.toggle('held', heldKeys.has(k)); }); }
-    function vKeyDown(k) { if (!heldKeys.has(k)) { heldKeys.add(k); updateKeyCapUI(); stepJogLoop(); } }
-    function vKeyUp(k)   { if (heldKeys.has(k))  { heldKeys.delete(k); updateKeyCapUI(); if (heldKeys.size === 0 && !padVec.active && !gpVec.active && holdSpinDir === 0) motionEndTimeMs = 0; } }
-    function clearAllHeldKeys() { heldKeys.clear(); padVec = { x: 0, y: 0, active: false }; motionEndTimeMs = 0; updateKeyCapUI(); }
+    function vKeyDown(k) {
+      if (!heldKeys.has(k)) {
+        heldKeys.add(k);
+        updateKeyCapUI();
+        if (motionEndTimeMs === 0) {
+          if (!chordStartTimer) {
+            chordStartTimer = setTimeout(() => { chordStartTimer = null; stepJogLoop(); }, 18);
+          }
+        } else {
+          stepJogLoop();
+        }
+      }
+    }
+    function vKeyUp(k) {
+      if (heldKeys.has(k)) {
+        heldKeys.delete(k);
+        updateKeyCapUI();
+        if (heldKeys.size === 0 && !padVec.active && !gpVec.active && holdSpinDir === 0) {
+          motionEndTimeMs = 0;
+          if (chordStartTimer) { clearTimeout(chordStartTimer); chordStartTimer = null; }
+        }
+      }
+    }
+    function clearAllHeldKeys() {
+      heldKeys.clear();
+      padVec = { x: 0, y: 0, active: false };
+      motionEndTimeMs = 0;
+      if (chordStartTimer) { clearTimeout(chordStartTimer); chordStartTimer = null; }
+      updateKeyCapUI();
+    }
 
     function isTextEntryElement(el) {
       if (!el) return false;
@@ -2144,6 +2173,7 @@
     })();
 
     function stepJogLoop() {
+      if (chordStartTimer) return;
       const now = performance.now();
       if (writer && serialBusy && !currentLineIsWait && serialBusySince > 0 && (now - serialBusySince) > 900) {
         if (currentOkResolver) currentOkResolver();
@@ -2168,10 +2198,10 @@
         return;
       }
 
-      // 2-segment look-ahead buffer regulator: keeps ~140-230ms queued in Marlin
-      // from millisecond 0 so Segment #1 never decelerates before Segment #2 arrives,
-      // while still stopping crisply on key release.
-      const sliceSec = 0.09, targetBufferMs = 140;
+      // Tight 2-segment look-ahead buffer regulator: keeps 115-215ms queued in Marlin
+      // so Segment #1 never decelerates before Segment #2 arrives, while staying
+      // super responsive to chord changes and key releases.
+      const sliceSec = 0.10, targetBufferMs = 115;
       if (motionEndTimeMs < now) motionEndTimeMs = now;
       if ((motionEndTimeMs - now) >= targetBufferMs) return;
 
@@ -2182,9 +2212,21 @@
         const j = JOINTS.find(it => it.id === ax);
         if (j && !j.enabled) toggleAxisEnabled(ax, true);
         const signedRate = ((j && j.invert) ? -v : v) * spd;
-        move[ax] = cmdPos[ax] + signedRate * sliceSec;
-        magSq += signedRate * signedRate;
+        let targetHw = cmdPos[ax] + signedRate * sliceSec;
+        if (j && softLimitsEnabled) {
+          const res = clampUiAngle(ax, j.invert ? -targetHw : targetHw);
+          targetHw = j.invert ? -res.val : res.val;
+        }
+        const actualDelta = targetHw - cmdPos[ax];
+        if (Math.abs(actualDelta) < 0.01) return;
+        move[ax] = targetHw;
+        const effRate = actualDelta / sliceSec;
+        magSq += effRate * effRate;
       });
+      if (magSq === 0) {
+        motionEndTimeMs = 0;
+        return;
+      }
       motionEndTimeMs += sliceSec * 1000;
       scheduleMotion(move, Math.sqrt(magSq) * 60);
       syncSlidersFromCmdPos();
