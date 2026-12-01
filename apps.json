@@ -20,7 +20,13 @@
   {
     "name": "¡Aprobado! Spanish 3–4 Studio",
     "category": "Study",
-    "desc": "Flashcards, fill-in-the-blank grammar practice, vocab quizzes, and custom word lists for Spanish 3–4",
+    "desc": "Flashcards, 7-tense verb conjugator, 36 fill-in-the-blank grammar drills, Match Sprint, grammar cheat sheets & custom lists",
     "path": "./spanish-studio/index.html"
+  },
+  {
+    "name": "AP Physics 1 Lab",
+    "category": "Study",
+    "desc": "Interactive 4-lab mechanics simulator: Projectile Motion, Inclined Plane FBD, 1D Collisions & SHM Oscillations",
+    "path": "./ap-physics-1/index.html"
   }
 ]

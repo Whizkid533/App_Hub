@@ -1,4 +1,11 @@
-const { BUILTIN_DECKS, FILL_BLANK_EXERCISES } = window.SPANISH_DATA;
+const {
+  BUILTIN_DECKS,
+  FILL_BLANK_EXERCISES,
+  PRONOUNS,
+  TENSE_META,
+  VERB_CONJUGATIONS,
+  GRAMMAR_GUIDES
+} = window.SPANISH_DATA;
 
 const STORAGE_KEY = 'aprobado_spanish_studio_v1';
 
@@ -152,6 +159,12 @@ function switchView(viewName) {
   }
   if (viewName === 'quiz') {
     populateDeckSelects();
+  }
+  if (viewName === 'conjugator') {
+    if (!conjState.current) nextConjQuestion();
+  }
+  if (viewName === 'grammar') {
+    renderGrammarGuides();
   }
   if (viewName === 'decks') {
     renderMyDecksSidebar();
@@ -414,9 +427,12 @@ function syncQuizModeUI() {
   });
 
   const isFill = quizState.mode === 'fill-blank';
+  const isMatch = quizState.mode === 'match-sprint';
   document.getElementById('quiz-topic-wrap').classList.toggle('hidden', !isFill);
   document.getElementById('quiz-deck-wrap').classList.toggle('hidden', isFill);
-  document.getElementById('quiz-dir-wrap').classList.toggle('hidden', isFill);
+  document.getElementById('quiz-dir-wrap').classList.toggle('hidden', isFill || isMatch);
+  document.getElementById('quiz-length').closest('.toolbar-group').classList.toggle('hidden', isMatch);
+  document.getElementById('match-stage').classList.add('hidden');
 }
 
 function buildQuizQuestions(customSubset = null) {
@@ -480,6 +496,11 @@ function buildQuizQuestions(customSubset = null) {
 }
 
 function startQuiz(subset = null) {
+  if (quizState.mode === 'match-sprint') {
+    startMatchSprint();
+    return;
+  }
+  document.getElementById('match-stage').classList.add('hidden');
   const questions = buildQuizQuestions(subset);
   if (!questions.length) {
     showToast('This deck has no cards yet. Add some cards in My Lists!');
@@ -1156,6 +1177,269 @@ function initEvents() {
   });
 }
 
+// ==================== VERB CONJUGATOR ENGINE ====================
+const conjState = {
+  tense: 'subjunctive',
+  group: 'all',
+  vosotros: false,
+  current: null, // { verb, tenseKey, pronounIdx, answer }
+  answered: false,
+  streak: 0,
+  correct: 0,
+  total: 0
+};
+
+function nextConjQuestion() {
+  const pool = VERB_CONJUGATIONS.filter((v) => conjState.group === 'all' || v.group === conjState.group);
+  const verb = pool[Math.floor(Math.random() * pool.length)] || VERB_CONJUGATIONS[0];
+  const tenseKeys = Object.keys(TENSE_META);
+  const tenseKey = conjState.tense === 'all' ? tenseKeys[Math.floor(Math.random() * tenseKeys.length)] : conjState.tense;
+  const pronounChoices = conjState.vosotros ? [0, 1, 2, 3, 4, 5] : [0, 1, 2, 3, 5];
+  const pronounIdx = pronounChoices[Math.floor(Math.random() * pronounChoices.length)];
+  const answer = verb.forms[tenseKey][pronounIdx];
+
+  conjState.current = { verb, tenseKey, pronounIdx, answer };
+  conjState.answered = false;
+
+  document.getElementById('conj-tense-badge').textContent = TENSE_META[tenseKey].label;
+  document.getElementById('conj-infinitive').textContent = verb.infinitive;
+  document.getElementById('conj-meaning').textContent = `(${verb.meaning})`;
+  document.getElementById('conj-pronoun').textContent = PRONOUNS[pronounIdx];
+  document.getElementById('conj-score').textContent = `Session: ${conjState.correct} / ${conjState.total}`;
+  document.getElementById('conj-streak').textContent = `Streak: ${conjState.streak}`;
+
+  const inp = document.getElementById('conj-input');
+  inp.value = '';
+  inp.disabled = false;
+  document.getElementById('conj-check-btn').classList.remove('hidden');
+  document.getElementById('conj-next-btn').classList.add('hidden');
+  document.getElementById('conj-feedback').classList.add('hidden');
+  document.getElementById('conj-full-table').classList.add('hidden');
+  inp.focus();
+}
+
+function checkConjAnswer() {
+  if (conjState.answered || !conjState.current) return;
+  const inp = document.getElementById('conj-input');
+  const raw = inp.value.trim();
+  if (!raw) return inp.focus();
+
+  const { verb, tenseKey, pronounIdx, answer } = conjState.current;
+  conjState.answered = true;
+  conjState.total += 1;
+  inp.disabled = true;
+
+  const exact = normalizeText(raw) === normalizeText(answer);
+  const accentOnly = !exact && stripAccents(normalizeText(raw)) === stripAccents(normalizeText(answer));
+
+  state.stats.answered += 1;
+  if (exact) {
+    conjState.correct += 1;
+    conjState.streak += 1;
+    state.stats.correct += 1;
+  } else {
+    conjState.streak = 0;
+  }
+  saveState();
+  recordStudyActivity();
+
+  const fb = document.getElementById('conj-feedback');
+  fb.classList.remove('hidden', 'wrong', 'almost');
+  if (exact) {
+    fb.innerHTML = `<strong>¡Correcto! ${escapeHtml(PRONOUNS[pronounIdx])} ${escapeHtml(answer)}</strong><span>${escapeHtml(verb.infinitive)} (${escapeHtml(TENSE_META[tenseKey].label)})</span>`;
+  } else if (accentOnly) {
+    fb.classList.add('almost');
+    fb.innerHTML = `<strong>Almost! Watch the accent → <u>${escapeHtml(answer)}</u></strong><span>You wrote “${escapeHtml(raw)}”.</span>`;
+  } else {
+    fb.classList.add('wrong');
+    fb.innerHTML = `<strong>Correct form: ${escapeHtml(answer)}</strong><span>Full ${escapeHtml(TENSE_META[tenseKey].label)} table below for review.</span>`;
+  }
+
+  const table = document.getElementById('conj-full-table');
+  const forms = verb.forms[tenseKey];
+  table.innerHTML = PRONOUNS.map(
+    (p, idx) => `
+      <div class="conj-cell ${idx === pronounIdx ? 'highlight' : ''}">
+        <span class="muted-text">${escapeHtml(p)}</span>
+        <strong>${escapeHtml(forms[idx])}</strong>
+      </div>
+    `
+  ).join('');
+  table.classList.remove('hidden');
+
+  document.getElementById('conj-score').textContent = `Session: ${conjState.correct} / ${conjState.total}`;
+  document.getElementById('conj-streak').textContent = `Streak: ${conjState.streak}`;
+  document.getElementById('conj-check-btn').classList.add('hidden');
+  document.getElementById('conj-next-btn').classList.remove('hidden');
+}
+
+// ==================== MATCH SPRINT ENGINE ====================
+const matchState = {
+  timerId: null,
+  startMs: 0,
+  selected: null,
+  matchedPairs: 0,
+  totalPairs: 0,
+  bestTimes: {}
+};
+
+function startMatchSprint() {
+  clearInterval(matchState.timerId);
+  const deck = getDeckById(quizState.deckId);
+  if (!deck || deck.cards.length < 3) {
+    showToast('Pick a deck with at least 3 cards for Match Sprint!');
+    return;
+  }
+
+  document.getElementById('quiz-active').classList.add('hidden');
+  document.getElementById('quiz-summary').classList.add('hidden');
+  document.getElementById('match-stage').classList.remove('hidden');
+  document.getElementById('match-deck-label').textContent = `Match Sprint · ${deck.title}`;
+
+  const best = matchState.bestTimes[deck.id];
+  document.getElementById('match-best').textContent = best ? `Best: ${best.toFixed(1)}s` : 'Best: —';
+
+  const picked = shuffle(deck.cards).slice(0, Math.min(6, deck.cards.length));
+  matchState.totalPairs = picked.length;
+  matchState.matchedPairs = 0;
+  matchState.selected = null;
+
+  const tiles = shuffle([
+    ...picked.map((c) => ({ pairId: c.id, lang: 'es', text: c.es })),
+    ...picked.map((c) => ({ pairId: c.id, lang: 'en', text: c.en }))
+  ]);
+
+  const grid = document.getElementById('match-grid');
+  grid.innerHTML = tiles
+    .map(
+      (t, i) =>
+        `<button type="button" class="match-tile" data-idx="${i}" data-pair="${escapeHtml(t.pairId)}" data-lang="${t.lang}">${escapeHtml(t.text)}</button>`
+    )
+    .join('');
+
+  matchState.startMs = performance.now();
+  const timerEl = document.getElementById('match-timer');
+  timerEl.textContent = '0.0s';
+  matchState.timerId = setInterval(() => {
+    timerEl.textContent = `${((performance.now() - matchState.startMs) / 1000).toFixed(1)}s`;
+  }, 100);
+
+  grid.querySelectorAll('.match-tile').forEach((btn) => {
+    btn.addEventListener('click', () => handleMatchClick(btn, deck.id));
+  });
+}
+
+function handleMatchClick(btn, deckId) {
+  if (btn.classList.contains('matched') || btn === matchState.selected) return;
+
+  if (!matchState.selected) {
+    matchState.selected = btn;
+    btn.classList.add('selected');
+    return;
+  }
+
+  const first = matchState.selected;
+  matchState.selected = null;
+
+  const isMatch = first.dataset.pair === btn.dataset.pair && first.dataset.lang !== btn.dataset.lang;
+  if (isMatch) {
+    first.classList.remove('selected');
+    first.classList.add('matched');
+    btn.classList.add('matched');
+    first.disabled = true;
+    btn.disabled = true;
+    matchState.matchedPairs += 1;
+
+    if (matchState.matchedPairs === matchState.totalPairs) {
+      clearInterval(matchState.timerId);
+      const elapsed = (performance.now() - matchState.startMs) / 1000;
+      document.getElementById('match-timer').textContent = `${elapsed.toFixed(1)}s ✓`;
+      if (!matchState.bestTimes[deckId] || elapsed < matchState.bestTimes[deckId]) {
+        matchState.bestTimes[deckId] = elapsed;
+        document.getElementById('match-best').textContent = `Best: ${elapsed.toFixed(1)}s`;
+      }
+      recordStudyActivity();
+      showToast(`¡Terminado en ${elapsed.toFixed(1)}s!`);
+    }
+  } else {
+    first.classList.remove('selected');
+    first.classList.add('mismatch');
+    btn.classList.add('mismatch');
+    setTimeout(() => {
+      first.classList.remove('mismatch');
+      btn.classList.remove('mismatch');
+    }, 380);
+  }
+}
+
+// ==================== GRAMMAR GUIDE ====================
+function renderGrammarGuides(filterText = '') {
+  const q = filterText.trim().toLowerCase();
+  const grid = document.getElementById('grammar-grid');
+  const items = GRAMMAR_GUIDES.filter((g) => {
+    if (!q) return true;
+    return (
+      g.title.toLowerCase().includes(q) ||
+      g.badge.toLowerCase().includes(q) ||
+      g.summary.toLowerCase().includes(q) ||
+      g.points.some((p) => p.label.toLowerCase().includes(q) || p.text.toLowerCase().includes(q))
+    );
+  });
+
+  grid.innerHTML = items
+    .map(
+      (g) => `
+      <article class="grammar-card">
+        <div>
+          <span class="topic-tag">${escapeHtml(g.badge)}</span>
+          <h3>${escapeHtml(g.title)}</h3>
+        </div>
+        <p class="grammar-summary">${escapeHtml(g.summary)}</p>
+        <ul class="grammar-points">
+          ${g.points.map((p) => `<li><strong>${escapeHtml(p.label)}:</strong> ${escapeHtml(p.text)}</li>`).join('')}
+        </ul>
+      </article>
+    `
+    )
+    .join('');
+}
+
+function initExtraEvents() {
+  document.getElementById('conj-tense').addEventListener('change', (e) => {
+    conjState.tense = e.target.value;
+    nextConjQuestion();
+  });
+  document.getElementById('conj-group').addEventListener('change', (e) => {
+    conjState.group = e.target.value;
+    nextConjQuestion();
+  });
+  document.getElementById('conj-vosotros').addEventListener('change', (e) => {
+    conjState.vosotros = e.target.checked;
+    nextConjQuestion();
+  });
+  document.getElementById('conj-check-btn').addEventListener('click', checkConjAnswer);
+  document.getElementById('conj-next-btn').addEventListener('click', nextConjQuestion);
+  document.getElementById('conj-input').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      conjState.answered ? nextConjQuestion() : checkConjAnswer();
+    }
+  });
+  document.getElementById('conj-speak-btn').addEventListener('click', () => {
+    if (conjState.current) speakSpanish(conjState.current.verb.infinitive);
+  });
+  document.getElementById('conj-accent-bar').addEventListener('click', (e) => {
+    const key = e.target.closest('.accent-key');
+    if (!key) return;
+    insertCharAtCursor(document.getElementById('conj-input'), key.dataset.char);
+  });
+
+  document.getElementById('match-restart-btn').addEventListener('click', startMatchSprint);
+  document.getElementById('grammar-search').addEventListener('input', (e) => {
+    renderGrammarGuides(e.target.value);
+  });
+}
+
 // ==================== BOOT ====================
 applyTheme();
 renderTopbar();
@@ -1164,3 +1448,4 @@ populateDeckSelects();
 syncQuizModeUI();
 renderDashboard();
 initEvents();
+initExtraEvents();

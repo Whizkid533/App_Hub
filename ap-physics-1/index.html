@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AP Physics 1 — Interactive Lab Simulator</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="lab-shell">
+    <!-- Header -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-badge">Φ</span>
+        <div>
+          <span class="brand-title">AP Physics 1 Lab</span>
+          <span class="brand-sub">Interactive Mechanics Simulator</span>
+        </div>
+      </div>
+
+      <nav class="lab-tabs" aria-label="Physics labs">
+        <button class="lab-tab active" data-lab="projectile">1. Projectiles</button>
+        <button class="lab-tab" data-lab="incline">2. Forces &amp; Ramp</button>
+        <button class="lab-tab" data-lab="collisions">3. Collisions</button>
+        <button class="lab-tab" data-lab="shm">4. SHM &amp; Energy</button>
+      </nav>
+
+      <div class="topbar-right">
+        <button class="btn btn-outline btn-sm" id="formula-btn">∑ Formulas</button>
+        <a href="../index.html" class="btn btn-outline btn-sm" style="text-decoration:none">← Hub</a>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="workspace">
+      <!-- Left: Canvas + Telemetry -->
+      <section class="stage-column">
+        <div class="canvas-card">
+          <div class="canvas-toolbar">
+            <div class="sim-transport">
+              <button class="btn btn-primary btn-sm" id="btn-play">▶ Launch / Play</button>
+              <button class="btn btn-outline btn-sm" id="btn-pause">⏸ Pause</button>
+              <button class="btn btn-outline btn-sm" id="btn-reset">↺ Reset</button>
+            </div>
+            <div class="sim-meta">
+              <label class="inline-check"><input type="checkbox" id="chk-vectors" checked /> Vectors</label>
+              <label class="inline-check"><input type="checkbox" id="chk-slowmo" /> 0.35× Slow-Mo</label>
+              <span class="time-chip">t = <strong id="readout-time">0.00</strong> s</span>
+            </div>
+          </div>
+
+          <div class="canvas-wrap">
+            <canvas id="sim-canvas"></canvas>
+          </div>
+        </div>
+
+        <!-- Live Quantitative Telemetry Strip -->
+        <div class="telemetry-grid" id="telemetry-grid"></div>
+      </section>
+
+      <!-- Right: Lab-Specific Controls -->
+      <aside class="controls-column">
+        <!-- LAB 1: PROJECTILE -->
+        <div class="control-panel active" id="ctrl-projectile">
+          <h2>Unit 1: Projectile Motion</h2>
+          <p class="panel-desc">Explore 2D kinematics, independence of x/y motion, and velocity vectors.</p>
+
+          <div class="slider-group">
+            <div class="slider-head"><span>Launch Speed (v₀)</span><strong id="val-p-v0">24 m/s</strong></div>
+            <input type="range" id="p-v0" min="5" max="45" step="0.5" value="24" />
+          </div>
+          <div class="slider-group">
+            <div class="slider-head"><span>Launch Angle (θ)</span><strong id="val-p-angle">45°</strong></div>
+            <input type="range" id="p-angle" min="0" max="88" step="1" value="45" />
+          </div>
+          <div class="slider-group">
+            <div class="slider-head"><span>Initial Height (y₀)</span><strong id="val-p-h0">0.0 m</strong></div>
+            <input type="range" id="p-h0" min="0" max="25" step="0.5" value="0" />
+          </div>
+          <div class="slider-group">
+            <div class="slider-head"><span>Gravity (g)</span><strong id="val-p-g">9.81 m/s²</strong></div>
+            <input type="range" id="p-g" min="1.6" max="25" step="0.01" value="9.81" />
+            <div class="preset-row">
+              <button class="chip-btn" data-g="9.81">Earth</button>
+              <button class="chip-btn" data-g="1.62">Moon</button>
+              <button class="chip-btn" data-g="3.72">Mars</button>
+              <button class="chip-btn" data-g="24.79">Jupiter</button>
+            </div>
+          </div>
+          <div class="slider-group">
+            <div class="slider-head"><span>Target Distance</span><strong id="val-p-target">50 m</strong></div>
+            <input type="range" id="p-target" min="10" max="120" step="1" value="50" />
+          </div>
+          <label class="toggle-row">
+            <input type="checkbox" id="p-drag" />
+            <span>Enable Quadratic Air Drag (compare vs. ideal arc)</span>
+          </label>
+          <div class="ap-tip">
+            <strong>AP Tip:</strong> With no air drag, horizontal velocity <em>v<sub>x</sub> = v₀ cos θ</em> stays constant while <em>a<sub>y</sub> = −g</em>. Maximum range from y₀ = 0 occurs at 45°.
+          </div>
+        </div>
+
+        <!-- LAB 2: INCLINED PLANE & FBD -->
+        <div class="control-panel" id="ctrl-incline">
+          <h2>Unit 2: Forces &amp; Inclined Plane</h2>
+          <p class="panel-desc">Inspect the live Free-Body Diagram, static friction threshold, and Newton’s 2nd Law.</p>
+
+          <div class="slider-group">
+            <div class="slider-head"><span>Ramp Angle (θ)</span><strong id="val-i-angle">25°</strong></div>
+            <input type="range" id="i-angle" min="0" max="60" step="1" value="25" />
+          </div>
+          <div class="slider-group">
+            <div class="slider-head"><span>Block Mass (m)</span><strong id="val-i-mass">5.0 kg</strong></div>
+            <input type="range" id="i-mass" min="1" max="20" step="0.5" value="5" />
+          </div>
+          <div class="slider-group">
+            <div class="slider-head"><span>Static Friction (μ<sub>s</sub>)</span><strong id="val-i-mus">0.40</strong></div>
+            <input type="range" id="i-mus" min="0" max="1.0" step="0.02" value="0.40" />
+          </div>
+          <div class="slider-group">
+            <div class="slider-head"><span>Kinetic Friction (μ<sub>k</sub>)</span><strong id="val-i-muk">0.25</strong></div>
+            <input type="range" id="i-muk" min="0" max="0.9" step="0.02" value="0.25" />
+          </div>
+          <div class="slider-group">
+            <div class="slider-head"><span>Applied Force (up ramp +)</span><strong id="val-i-fapp">0 N</strong></div>
+            <input type="range" id="i-fapp" min="-80" max="120" step="1" value="0" />
+          </div>
+          <div class="ap-tip">
+            <strong>AP Tip:</strong> The block stays at rest if <em>|F<sub>app</sub> − mg sin θ| ≤ μ<sub>s</sub> mg cos θ</em>. Note that when F<sub>app</sub> = 0, slipping starts when <em>tan θ &gt; μ<sub>s</sub></em> (independent of mass!).
+          </div>
+        </div>
+
+        <!-- LAB 3: 1D COLLISIONS -->
+        <div class="control-panel" id="ctrl-collisions">
+          <h2>Units 3–4: 1D Collisions &amp; Momentum</h2>
+          <p class="panel-desc">Verify conservation of momentum and compare elastic vs. inelastic kinetic energy.</p>
+
+          <div class="slider-group">
+            <div class="slider-head"><span>Cart 1 Mass (m₁)</span><strong id="val-c-m1">3.0 kg</strong></div>
+            <input type="range" id="c-m1" min="0.5" max="10" step="0.5" value="3" />
+          </div>
+          <div class="slider-group">
+            <div class="slider-head"><span>Cart 1 Velocity (v₁ᵢ)</span><strong id="val-c-v1">+6.0 m/s</strong></div>
+            <input type="range" id="c-v1" min="-10" max="10" step="0.5" value="6" />
+          </div>
+          <div class="slider-group">
+            <div class="slider-head"><span>Cart 2 Mass (m₂)</span><strong id="val-c-m2">2.0 kg</strong></div>
+            <input type="range" id="c-m2" min="0.5" max="10" step="0.5" value="2" />
+          </div>
+          <div class="slider-group">
+            <div class="slider-head"><span>Cart 2 Velocity (v₂ᵢ)</span><strong id="val-c-v2">-2.0 m/s</strong></div>
+            <input type="range" id="c-v2" min="-10" max="10" step="0.5" value="-2" />
+          </div>
+          <div class="slider-group">
+            <div class="slider-head"><span>Elasticity (e)</span><strong id="val-c-e">1.00 (Elastic)</strong></div>
+            <input type="range" id="c-e" min="0" max="1" step="0.05" value="1" />
+            <div class="preset-row">
+              <button class="chip-btn" data-e="1">Elastic (1.0)</button>
+              <button class="chip-btn" data-e="0.5">Inelastic (0.5)</button>
+              <button class="chip-btn" data-e="0">Stick (0.0)</button>
+            </div>
+          </div>
+          <div class="ap-tip">
+            <strong>AP Tip:</strong> Total momentum <em>p = m₁v₁ + m₂v₂</em> is conserved in ALL isolated collisions, while total kinetic energy <em>K</em> is conserved only when <em>e = 1</em> (elastic).
+          </div>
+        </div>
+
+        <!-- LAB 4: SHM & ENERGY -->
+        <div class="control-panel" id="ctrl-shm">
+          <h2>Unit 6: Simple Harmonic Motion</h2>
+          <p class="panel-desc">Compare spring-mass and pendulum oscillators with live energy bars &amp; x(t)/v(t) waves.</p>
+
+          <div class="preset-row" style="margin-bottom:0.85rem">
+            <button class="chip-btn active" id="shm-mode-spring">Spring-Mass</button>
+            <button class="chip-btn" id="shm-mode-pendulum">Pendulum</button>
+          </div>
+
+          <div id="shm-spring-controls">
+            <div class="slider-group">
+              <div class="slider-head"><span>Spring Constant (k)</span><strong id="val-s-k">40 N/m</strong></div>
+              <input type="range" id="s-k" min="5" max="120" step="1" value="40" />
+            </div>
+            <div class="slider-group">
+              <div class="slider-head"><span>Mass (m)</span><strong id="val-s-m">2.0 kg</strong></div>
+              <input type="range" id="s-m" min="0.5" max="10" step="0.25" value="2" />
+            </div>
+            <div class="slider-group">
+              <div class="slider-head"><span>Amplitude (A)</span><strong id="val-s-a">1.20 m</strong></div>
+              <input type="range" id="s-a" min="0.2" max="2.0" step="0.05" value="1.2" />
+            </div>
+          </div>
+
+          <div id="shm-pendulum-controls" class="hidden">
+            <div class="slider-group">
+              <div class="slider-head"><span>String Length (L)</span><strong id="val-s-l">2.0 m</strong></div>
+              <input type="range" id="s-l" min="0.5" max="5.0" step="0.1" value="2.0" />
+            </div>
+            <div class="slider-group">
+              <div class="slider-head"><span>Initial Angle (θ₀)</span><strong id="val-s-theta">20°</strong></div>
+              <input type="range" id="s-theta" min="5" max="60" step="1" value="20" />
+            </div>
+            <div class="slider-group">
+              <div class="slider-head"><span>Gravity (g)</span><strong id="val-s-g">9.81 m/s²</strong></div>
+              <input type="range" id="s-g" min="1.6" max="25" step="0.01" value="9.81" />
+            </div>
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-head"><span>Damping</span><strong id="val-s-damp">0.00</strong></div>
+            <input type="range" id="s-damp" min="0" max="0.6" step="0.02" value="0" />
+          </div>
+
+          <div class="ap-tip">
+            <strong>AP Tip:</strong> Spring period <em>T<sub>s</sub> = 2π√(m/k)</em> depends on mass &amp; k (not amplitude). Pendulum period <em>T<sub>p</sub> = 2π√(L/g)</em> is independent of mass!
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- AP Physics 1 Formula Sheet Modal -->
+  <div id="formula-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2>AP Physics 1 — Essential Equations</h2>
+        <button class="btn btn-outline btn-sm" id="formula-close">✕ Close</button>
+      </div>
+      <div class="formula-grid">
+        <div class="formula-box">
+          <h3>Kinematics (Unit 1)</h3>
+          <code>v = v₀ + at</code>
+          <code>x = x₀ + v₀t + ½at²</code>
+          <code>v² = v₀² + 2a(x − x₀)</code>
+        </div>
+        <div class="formula-box">
+          <h3>Dynamics (Unit 2)</h3>
+          <code>ΣF = ma</code>
+          <code>F<sub>g</sub> = mg</code>
+          <code>F<sub>f</sub> ≤ μF<sub>N</sub></code>
+          <code>F<sub>g∥</sub> = mg sin θ, F<sub>g⊥</sub> = mg cos θ</code>
+        </div>
+        <div class="formula-box">
+          <h3>Work &amp; Energy (Unit 3)</h3>
+          <code>K = ½mv²</code>
+          <code>U<sub>g</sub> = mgy</code>
+          <code>U<sub>s</sub> = ½kx²</code>
+          <code>W = F<sub>∥</sub>d = ΔE</code>
+        </div>
+        <div class="formula-box">
+          <h3>Momentum (Unit 4)</h3>
+          <code>p = mv</code>
+          <code>J = F<sub>avg</sub>Δt = Δp</code>
+          <code>Σp<sub>i</sub> = Σp<sub>f</sub></code>
+        </div>
+        <div class="formula-box">
+          <h3>Oscillations / SHM (Unit 6)</h3>
+          <code>T<sub>s</sub> = 2π√(m / k)</code>
+          <code>T<sub>p</sub> = 2π√(L / g)</code>
+          <code>F<sub>s</sub> = −kx, f = 1/T</code>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="sim.js"></script>
+</body>
+</html>
