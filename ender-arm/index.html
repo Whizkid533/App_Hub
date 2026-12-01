@@ -62,6 +62,23 @@
     .pill .dot { width: 6px; height: 6px; border-radius: 50%; background: #444; }
     .pill.online { color: var(--white); border-color: var(--border-hi); }
     .pill.online .dot { background: var(--red); box-shadow: 0 0 8px var(--red); }
+    .pill.ver-pill { cursor: pointer; color: var(--white); border-color: var(--border-hi); }
+    .pill.ver-pill:hover { border-color: var(--white); }
+    .pill.ver-pill.is-new { border-color: var(--red); background: var(--red-dim); color: var(--white); }
+    .update-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 12px;
+      margin-bottom: 12px;
+      border: 1px solid var(--red);
+      background: var(--red-dim);
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--white);
+    }
+    .update-banner.show { display: flex; }
 
     .toolbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 
@@ -503,6 +520,7 @@
   <header>
     <div class="brand">
       <div class="brand-title">ENDER-ARM <span>//</span> STUDIO</div>
+      <div id="versionPill" class="pill ver-pill" onclick="toggleVersionBanner()" title="Current Studio version — click for build info">v2.6</div>
       <div id="statusPill" class="pill"><span class="dot"></span><span id="statusText">OFFLINE</span></div>
       <div id="padPill" class="pill" title="Plug in any USB Gamepad"><span class="dot"></span><span id="padText">PAD: IDLE</span></div>
       <div id="telemPill" class="pill"><span id="telemText">SIMULATED</span></div>
@@ -516,6 +534,11 @@
       <button class="accent" onclick="quickStop()" title="Immediate Stop (M410) [Esc]">Stop</button>
     </div>
   </header>
+
+  <div id="updateBanner" class="update-banner">
+    <span id="updateBannerTxt">UPDATED TO v2.6</span>
+    <button class="xs" onclick="dismissVersionBanner()">Dismiss</button>
+  </div>
 
   <div class="workspace">
     <!-- LEFT COLUMN: CLEAN 4-TAB WORKSPACE -->
@@ -923,6 +946,8 @@
   </div>
 
   <script>
+    const APP_VERSION = 'v2.6';
+    const APP_BUILD_NOTE = 'Version badge + smooth 2-segment look-ahead keyboard jog';
     const ARM_GEOM = { z0: 105, L1: 135, L2: 174, j2HomeDeg: 18, j3HomeWorldDeg: 100 };
 
     const DEFAULT_LIMITS = {
@@ -2630,6 +2655,37 @@
       r.readAsText(file);
     }
 
+    function initVersionBadge() {
+      const pill = document.getElementById('versionPill');
+      const banner = document.getElementById('updateBanner');
+      const txt = document.getElementById('updateBannerTxt');
+      const prev = localStorage.getItem('ender_arm_last_seen_ver');
+      const isNew = prev !== APP_VERSION;
+      if (pill) {
+        pill.textContent = isNew ? `${APP_VERSION} • NEW` : APP_VERSION;
+        pill.classList.toggle('is-new', isNew);
+      }
+      if (txt) {
+        txt.textContent = isNew
+          ? (prev ? `UPDATED ${prev} → ${APP_VERSION} — ${APP_BUILD_NOTE}` : `NEW BUILD ${APP_VERSION} — ${APP_BUILD_NOTE}`)
+          : `STUDIO ${APP_VERSION} — ${APP_BUILD_NOTE}`;
+      }
+      if (isNew && banner) banner.classList.add('show');
+      localStorage.setItem('ender_arm_last_seen_ver', APP_VERSION);
+      log(`STUDIO ${APP_VERSION} READY — ${APP_BUILD_NOTE}`);
+    }
+    function toggleVersionBanner() {
+      const banner = document.getElementById('updateBanner');
+      if (banner) banner.classList.toggle('show');
+    }
+    function dismissVersionBanner() {
+      const banner = document.getElementById('updateBanner');
+      const pill = document.getElementById('versionPill');
+      if (banner) banner.classList.remove('show');
+      if (pill) { pill.textContent = APP_VERSION; pill.classList.remove('is-new'); }
+    }
+
+    initVersionBadge();
     syncSoftLimBtns();
     renderLimitsSetup();
     renderGearboxes();
