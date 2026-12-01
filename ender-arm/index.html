@@ -1002,7 +1002,7 @@
     let padVec = { x: 0, y: 0, active: false };
     let gpVec  = { x: 0, y: 0, z: 0, a: 0, active: false };
     let gpPrevButtons = [];
-    let nextJogStepAt = 0;
+    let motionEndTimeMs = 0;
 
     let graphMode = 'twin3d';
     let graphPaused = false;
@@ -1771,6 +1771,7 @@
 
     function flushSerialQueue() {
       pendingMotion = null;
+      motionEndTimeMs = 0;
       cmdQueue.splice(0).forEach(it => it.resolve && it.resolve());
       if (currentOkResolver) { const res = currentOkResolver; currentOkResolver = null; res(); }
       serialBusy = false; serialBusySince = 0; currentLineIsWait = false;
@@ -1791,7 +1792,12 @@
           if (item.resolve) item.resolve();
         }
       } catch (err) { log('SERIAL ERR: ' + err.message); }
-      finally { serialBusy = false; serialBusySince = 0; currentLineIsWait = false; }
+      finally {
+        serialBusy = false; serialBusySince = 0; currentLineIsWait = false;
+        if (heldKeys.size > 0 || padVec.active || gpVec.active || holdSpinDir !== 0) {
+          queueMicrotask(stepJogLoop);
+        }
+      }
     }
 
     function sendOneLineWaitOk(line, timeoutMs = 750) {
@@ -1856,8 +1862,8 @@
       syncSlidersFromCmdPos();
     }
 
-    function startHoldSpin(dir, btn) { holdSpinDir = dir; if (btn) btn.classList.add('holding'); }
-    function stopHoldSpin(btn) { if (btn) btn.classList.remove('holding'); holdSpinDir = 0; }
+    function startHoldSpin(dir, btn) { holdSpinDir = dir; if (btn) btn.classList.add('holding'); stepJogLoop(); }
+    function stopHoldSpin(btn) { if (btn) btn.classList.remove('holding'); holdSpinDir = 0; motionEndTimeMs = 0; }
 
     async function toggleSweep() {
       const btn = document.getElementById('sweepBtn');
@@ -2032,9 +2038,9 @@
     // =========================================================================
     const KEY_MAP = { arrowleft: 'a', arrowright: 'd', arrowup: 'w', arrowdown: 's', a: 'a', d: 'd', w: 'w', s: 's', q: 'q', e: 'e', z: 'z', c: 'c' };
     function updateKeyCapUI() { ['w', 'a', 's', 'd', 'q', 'e', 'z', 'c'].forEach(k => { const el = document.getElementById('kcap-' + k); if (el) el.classList.toggle('held', heldKeys.has(k)); }); }
-    function vKeyDown(k) { if (!heldKeys.has(k)) { heldKeys.add(k); updateKeyCapUI(); } }
-    function vKeyUp(k)   { if (heldKeys.has(k))  { heldKeys.delete(k); updateKeyCapUI(); } }
-    function clearAllHeldKeys() { heldKeys.clear(); padVec = { x: 0, y: 0, active: false }; updateKeyCapUI(); }
+    function vKeyDown(k) { if (!heldKeys.has(k)) { heldKeys.add(k); updateKeyCapUI(); stepJogLoop(); } }
+    function vKeyUp(k)   { if (heldKeys.has(k))  { heldKeys.delete(k); updateKeyCapUI(); if (heldKeys.size === 0 && !padVec.active && !gpVec.active && holdSpinDir === 0) motionEndTimeMs = 0; } }
+    function clearAllHeldKeys() { heldKeys.clear(); padVec = { x: 0, y: 0, active: false }; motionEndTimeMs = 0; updateKeyCapUI(); }
 
     function isTextEntryElement(el) {
       if (!el) return false;
@@ -2112,13 +2118,11 @@
       pad.addEventListener('pointercancel', releasePad);
     })();
 
-    setInterval(() => {
-      pollGamepad();
+    function stepJogLoop() {
       const now = performance.now();
       if (writer && serialBusy && !currentLineIsWait && serialBusySince > 0 && (now - serialBusySince) > 900) {
         if (currentOkResolver) currentOkResolver();
       }
-      if (now < nextJogStepAt) return;
       if (writer && (serialBusy || pendingMotion !== null)) return;
 
       let vx = (heldKeys.has('d') ? 1 : 0) - (heldKeys.has('a') ? 1 : 0);
@@ -2134,9 +2138,19 @@
           if (ax === 'Z') vz = holdSpinDir; if (ax === 'A') va = holdSpinDir;
         });
       }
-      if (vx === 0 && vy === 0 && vz === 0 && va === 0) return;
+      if (vx === 0 && vy === 0 && vz === 0 && va === 0) {
+        motionEndTimeMs = 0;
+        return;
+      }
 
-      const sliceSec = 0.14, spd = getSpeedDegSec(), vec = { X: vx, Y: vy, Z: vz, A: va }, move = {};
+      // 2-segment look-ahead buffer regulator: keeps ~140-230ms queued in Marlin
+      // from millisecond 0 so Segment #1 never decelerates before Segment #2 arrives,
+      // while still stopping crisply on key release.
+      const sliceSec = 0.09, targetBufferMs = 140;
+      if (motionEndTimeMs < now) motionEndTimeMs = now;
+      if ((motionEndTimeMs - now) >= targetBufferMs) return;
+
+      const spd = getSpeedDegSec(), vec = { X: vx, Y: vy, Z: vz, A: va }, move = {};
       let magSq = 0;
       ['X', 'Y', 'Z', 'A'].forEach(ax => {
         const v = vec[ax]; if (v === 0) return;
@@ -2146,11 +2160,16 @@
         move[ax] = cmdPos[ax] + signedRate * sliceSec;
         magSq += signedRate * signedRate;
       });
-      nextJogStepAt = now + (sliceSec * 1000) * 0.88;
+      motionEndTimeMs += sliceSec * 1000;
       scheduleMotion(move, Math.sqrt(magSq) * 60);
       syncSlidersFromCmdPos();
       syncIKFromCurrentFK();
-    }, 30);
+    }
+
+    setInterval(() => {
+      pollGamepad();
+      stepJogLoop();
+    }, 15);
 
     // =========================================================================
     // WEB SERIAL CONNECTION
