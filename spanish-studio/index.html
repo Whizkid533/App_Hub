@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>¡Aprobado! — Spanish 3–4 Study Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Navigation Bar -->
+    <header class="topbar">
+      <div class="brand" id="brand-home" role="button" tabindex="0">
+        <span class="brand-mark" aria-hidden="true">ñ</span>
+        <div>
+          <span class="brand-name">¡Aprobado!</span>
+          <span class="brand-tag">Spanish 3–4 Studio</span>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" aria-label="Main navigation">
+        <button class="nav-tab active" data-view="dashboard">
+          <span class="nav-icon" aria-hidden="true">⌂</span>
+          <span>Overview</span>
+        </button>
+        <button class="nav-tab" data-view="flashcards">
+          <span class="nav-icon" aria-hidden="true">❏</span>
+          <span>Flashcards</span>
+        </button>
+        <button class="nav-tab" data-view="quiz">
+          <span class="nav-icon" aria-hidden="true">✎</span>
+          <span>Quizzes &amp; Blanks</span>
+        </button>
+        <button class="nav-tab" data-view="decks">
+          <span class="nav-icon" aria-hidden="true">＋</span>
+          <span>My Lists</span>
+        </button>
+      </nav>
+
+      <div class="topbar-actions">
+        <a href="../index.html" class="btn btn-outline btn-sm" style="text-decoration:none" title="Back to App Hub">← Hub</a>
+        <div class="streak-pill" title="Study streak">
+          <span aria-hidden="true">🔥</span>
+          <span id="streak-count">0</span>
+          <span class="streak-label">day streak</span>
+        </div>
+        <button class="icon-btn" id="theme-toggle" title="Toggle dark mode" aria-label="Toggle dark mode">
+          ☾
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="main-content">
+
+      <!-- ==================== DASHBOARD VIEW ==================== -->
+      <section id="view-dashboard" class="view active">
+        <div class="hero-card">
+          <div class="hero-copy">
+            <span class="pill-badge">Intermediate · Spanish 3–4</span>
+            <h1>Master your Spanish class, one session at a time.</h1>
+            <p>
+              Practice subjunctive triggers, preterite vs. imperfect, essay connectors,
+              and your own class vocabulary lists — all saved right in your browser.
+            </p>
+            <div class="hero-actions">
+              <button class="btn btn-primary" data-jump="flashcards">Study Flashcards</button>
+              <button class="btn btn-secondary" data-jump="quiz">Start Fill-in-the-Blank</button>
+              <button class="btn btn-ghost" data-jump="decks">+ Add Class Vocab</button>
+            </div>
+          </div>
+          <div class="hero-stats">
+            <div class="stat-tile">
+              <span class="stat-value" id="stat-mastered">0</span>
+              <span class="stat-label">Cards Mastered</span>
+            </div>
+            <div class="stat-tile">
+              <span class="stat-value" id="stat-total-cards">0</span>
+              <span class="stat-label">Total Cards</span>
+            </div>
+            <div class="stat-tile">
+              <span class="stat-value" id="stat-accuracy">—</span>
+              <span class="stat-label">Quiz Accuracy</span>
+            </div>
+            <div class="stat-tile">
+              <span class="stat-value" id="stat-quizzes">0</span>
+              <span class="stat-label">Answers Checked</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-header">
+          <h2>Study Decks</h2>
+          <button class="text-link" data-jump="decks">Manage &amp; Create Lists →</button>
+        </div>
+        <div id="dashboard-decks-grid" class="decks-grid"></div>
+      </section>
+
+      <!-- ==================== FLASHCARDS VIEW ==================== -->
+      <section id="view-flashcards" class="view">
+        <div class="view-toolbar">
+          <div class="toolbar-group">
+            <label class="field-label" for="fc-deck-select">Deck</label>
+            <select id="fc-deck-select" class="select-input"></select>
+          </div>
+          <div class="toolbar-group">
+            <label class="field-label" for="fc-filter">Filter</label>
+            <select id="fc-filter" class="select-input">
+              <option value="all">All Cards</option>
+              <option value="learning">Needs Review</option>
+              <option value="mastered">Mastered</option>
+            </select>
+          </div>
+          <div class="toolbar-group toolbar-buttons">
+            <button class="btn btn-outline btn-sm" id="fc-direction-btn" title="Switch front/back language">
+              ES → EN
+            </button>
+            <button class="btn btn-outline btn-sm" id="fc-shuffle-btn" title="Shuffle cards">
+              ↻ Shuffle
+            </button>
+          </div>
+        </div>
+
+        <div id="fc-stage" class="fc-stage">
+          <div class="fc-progress-row">
+            <span id="fc-counter" class="muted-text">Card 1 of 12</span>
+            <div class="progress-track">
+              <div id="fc-progress-bar" class="progress-fill"></div>
+            </div>
+            <span id="fc-mastery-badge" class="status-chip">New</span>
+          </div>
+
+          <div class="flashcard-scene">
+            <div id="flashcard" class="flashcard" tabindex="0" role="button" aria-label="Flip flashcard">
+              <div class="flashcard-face flashcard-front">
+                <div class="card-top-meta">
+                  <span id="fc-front-lang" class="lang-tag">Español</span>
+                  <span id="fc-tag" class="topic-tag"></span>
+                </div>
+                <div class="card-center">
+                  <div id="fc-front-text" class="card-term">ojalá que</div>
+                </div>
+                <div class="card-bottom-meta">
+                  <button class="speak-btn" id="fc-speak-btn" type="button" title="Listen to pronunciation">
+                    🔊 Listen
+                  </button>
+                  <span class="hint-key">Click or press Space to flip</span>
+                </div>
+              </div>
+
+              <div class="flashcard-face flashcard-back">
+                <div class="card-top-meta">
+                  <span id="fc-back-lang" class="lang-tag">English</span>
+                  <span id="fc-back-tag" class="topic-tag"></span>
+                </div>
+                <div class="card-center">
+                  <div id="fc-back-text" class="card-term">I hope that / if only</div>
+                  <p id="fc-example" class="card-example"></p>
+                </div>
+                <div class="card-bottom-meta">
+                  <button class="speak-btn" id="fc-speak-back-btn" type="button" title="Listen to Spanish">
+                    🔊 Listen (ES)
+                  </button>
+                  <span class="hint-key">Rate yourself below</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="fc-controls">
+            <button class="btn btn-outline" id="fc-prev-btn" title="Previous card (←)">← Prev</button>
+            <div class="rating-group">
+              <button class="btn rate-btn rate-again" data-rate="learning" title="Shortcut: 1">
+                <span>1</span> Still Learning
+              </button>
+              <button class="btn rate-btn rate-good" data-rate="familiar" title="Shortcut: 2">
+                <span>2</span> Getting It
+              </button>
+              <button class="btn rate-btn rate-mastered" data-rate="mastered" title="Shortcut: 3">
+                <span>3</span> Mastered
+              </button>
+            </div>
+            <button class="btn btn-outline" id="fc-next-btn" title="Next card (→)">Next →</button>
+          </div>
+        </div>
+
+        <div id="fc-empty" class="empty-state hidden">
+          <h3>No cards match this filter</h3>
+          <p>Try switching back to "All Cards" or adding new vocabulary in My Lists.</p>
+          <button class="btn btn-primary" id="fc-reset-filter-btn">Show All Cards</button>
+        </div>
+      </section>
+
+      <!-- ==================== QUIZ & FILL-IN-THE-BLANK VIEW ==================== -->
+      <section id="view-quiz" class="view">
+        <div class="mode-switcher" role="tablist">
+          <button class="mode-pill active" data-quiz-mode="fill-blank" role="tab">
+            Fill-in-the-Blank (Grammar)
+          </button>
+          <button class="mode-pill" data-quiz-mode="multiple-choice" role="tab">
+            Multiple Choice (Vocab)
+          </button>
+          <button class="mode-pill" data-quiz-mode="type-vocab" role="tab">
+            Type-the-Answer (Vocab)
+          </button>
+        </div>
+
+        <!-- Quiz Config Bar -->
+        <div class="quiz-config card-surface">
+          <div id="quiz-topic-wrap" class="toolbar-group">
+            <label class="field-label" for="quiz-grammar-topic">Grammar Topic</label>
+            <select id="quiz-grammar-topic" class="select-input">
+              <option value="all">All Spanish 3–4 Topics (Mix)</option>
+            </select>
+          </div>
+
+          <div id="quiz-deck-wrap" class="toolbar-group hidden">
+            <label class="field-label" for="quiz-deck-select">Vocab Deck</label>
+            <select id="quiz-deck-select" class="select-input"></select>
+          </div>
+
+          <div id="quiz-dir-wrap" class="toolbar-group hidden">
+            <label class="field-label" for="quiz-direction">Prompt</label>
+            <select id="quiz-direction" class="select-input">
+              <option value="en-es">English → Spanish</option>
+              <option value="es-en">Spanish → English</option>
+            </select>
+          </div>
+
+          <div class="toolbar-group">
+            <label class="field-label" for="quiz-length">Questions</label>
+            <select id="quiz-length" class="select-input">
+              <option value="5">5 Questions</option>
+              <option value="10" selected>10 Questions</option>
+              <option value="15">15 Questions</option>
+              <option value="all">All Available</option>
+            </select>
+          </div>
+
+          <button class="btn btn-primary" id="quiz-start-btn">Start Practice</button>
+        </div>
+
+        <!-- Active Quiz Card -->
+        <div id="quiz-active" class="quiz-card card-surface hidden">
+          <div class="quiz-header-row">
+            <span id="quiz-progress-text" class="muted-text">Question 1 of 10</span>
+            <span id="quiz-topic-badge" class="topic-tag">Present Subjunctive</span>
+            <span id="quiz-score-pill" class="score-pill">Score: 0</span>
+          </div>
+
+          <div class="progress-track">
+            <div id="quiz-progress-bar" class="progress-fill"></div>
+          </div>
+
+          <div id="quiz-prompt-area" class="quiz-prompt-area"></div>
+
+          <!-- Input area for fill-blank & type-vocab -->
+          <div id="quiz-type-area" class="quiz-type-area hidden">
+            <div class="input-row">
+              <input
+                type="text"
+                id="quiz-text-input"
+                class="text-input quiz-input"
+                placeholder="Type your Spanish answer..."
+                autocomplete="off"
+                spellcheck="false"
+              />
+              <button class="btn btn-primary" id="quiz-check-btn">Check</button>
+            </div>
+            <div class="accent-bar" id="quiz-accent-bar" aria-label="Spanish accent characters">
+              <span class="accent-label">Accents:</span>
+              <button type="button" class="accent-key" data-char="á">á</button>
+              <button type="button" class="accent-key" data-char="é">é</button>
+              <button type="button" class="accent-key" data-char="í">í</button>
+              <button type="button" class="accent-key" data-char="ó">ó</button>
+              <button type="button" class="accent-key" data-char="ú">ú</button>
+              <button type="button" class="accent-key" data-char="ü">ü</button>
+              <button type="button" class="accent-key" data-char="ñ">ñ</button>
+              <button type="button" class="accent-key" data-char="¿">¿</button>
+              <button type="button" class="accent-key" data-char="¡">¡</button>
+            </div>
+            <div class="quiz-helper-row">
+              <button type="button" class="text-link" id="quiz-hint-btn">Show Hint</button>
+              <span id="quiz-hint-text" class="hint-text hidden"></span>
+            </div>
+          </div>
+
+          <!-- Multiple choice options -->
+          <div id="quiz-mc-area" class="mc-grid hidden"></div>
+
+          <!-- Feedback banner -->
+          <div id="quiz-feedback" class="quiz-feedback hidden"></div>
+
+          <div class="quiz-footer-row">
+            <button class="btn btn-ghost btn-sm" id="quiz-quit-btn">Restart / Change Topic</button>
+            <button class="btn btn-primary hidden" id="quiz-next-btn">Next Question →</button>
+          </div>
+        </div>
+
+        <!-- Quiz Results Summary -->
+        <div id="quiz-summary" class="quiz-card card-surface hidden">
+          <div class="summary-hero">
+            <div class="summary-ring">
+              <span id="summary-percent">90%</span>
+            </div>
+            <h2 id="summary-heading">¡Excelente trabajo!</h2>
+            <p id="summary-sub" class="muted-text"></p>
+          </div>
+          <div id="summary-review-list" class="summary-review-list"></div>
+          <div class="summary-actions">
+            <button class="btn btn-primary" id="summary-retry-btn">Practice Again</button>
+            <button class="btn btn-outline hidden" id="summary-retry-missed-btn">Retry Missed Only</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== CUSTOM DECKS / MY LISTS VIEW ==================== -->
+      <section id="view-decks" class="view">
+        <div class="decks-layout">
+          <!-- Left: Deck list & create -->
+          <div class="decks-sidebar card-surface">
+            <div class="sidebar-head">
+              <h2>Your Study Lists</h2>
+              <button class="btn btn-primary btn-sm" id="new-deck-btn">+ New List</button>
+            </div>
+            <p class="muted-text small-copy">
+              Create custom lists for upcoming Spanish quizzes or tests. They automatically work in Flashcards and Quizzes.
+            </p>
+            <div id="my-decks-list" class="deck-list-vertical"></div>
+
+            <div class="backup-bar">
+              <button class="btn btn-outline btn-sm" id="export-data-btn" title="Download your custom lists as JSON">
+                ↓ Export Backup
+              </button>
+              <label class="btn btn-outline btn-sm file-label" title="Import lists from a JSON backup">
+                ↑ Import JSON
+                <input type="file" id="import-data-input" accept=".json" hidden />
+              </label>
+            </div>
+          </div>
+
+          <!-- Right: Deck editor -->
+          <div class="deck-editor card-surface">
+            <div id="editor-empty" class="empty-state">
+              <h3>Select a list or create a new one</h3>
+              <p>Paste vocab from your class notes or add terms one by one.</p>
+              <button class="btn btn-primary" id="empty-new-deck-btn">+ Create Custom List</button>
+            </div>
+
+            <div id="editor-content" class="hidden">
+              <div class="editor-header">
+                <div>
+                  <input type="text" id="edit-deck-title" class="title-input" placeholder="List title (e.g., Chapter 6 Vocab)" />
+                  <input type="text" id="edit-deck-desc" class="subtitle-input" placeholder="Short description (optional)" />
+                </div>
+                <div class="editor-header-actions">
+                  <button class="btn btn-secondary btn-sm" id="study-this-deck-btn">Study Now</button>
+                  <button class="btn btn-danger-ghost btn-sm" id="delete-deck-btn">Delete List</button>
+                </div>
+              </div>
+
+              <!-- Add single card -->
+              <form id="add-card-form" class="add-card-form">
+                <h3>Add a Card</h3>
+                <div class="form-grid">
+                  <div>
+                    <label class="field-label" for="new-card-es">Spanish Term *</label>
+                    <input type="text" id="new-card-es" class="text-input" placeholder="e.g. el desarrollo" required />
+                  </div>
+                  <div>
+                    <label class="field-label" for="new-card-en">English Meaning *</label>
+                    <input type="text" id="new-card-en" class="text-input" placeholder="e.g. development" required />
+                  </div>
+                  <div class="full-span">
+                    <label class="field-label" for="new-card-ex">Example Sentence (optional)</label>
+                    <input type="text" id="new-card-ex" class="text-input" placeholder="e.g. El desarrollo sostenible es vital." />
+                  </div>
+                </div>
+                <div class="accent-bar compact" id="editor-accent-bar">
+                  <span class="accent-label">Insert:</span>
+                  <button type="button" class="accent-key" data-char="á">á</button>
+                  <button type="button" class="accent-key" data-char="é">é</button>
+                  <button type="button" class="accent-key" data-char="í">í</button>
+                  <button type="button" class="accent-key" data-char="ó">ó</button>
+                  <button type="button" class="accent-key" data-char="ú">ú</button>
+                  <button type="button" class="accent-key" data-char="ü">ü</button>
+                  <button type="button" class="accent-key" data-char="ñ">ñ</button>
+                  <button type="button" class="accent-key" data-char="¿">¿</button>
+                  <button type="button" class="accent-key" data-char="¡">¡</button>
+                </div>
+                <div class="form-actions">
+                  <button type="submit" class="btn btn-primary btn-sm">+ Add Card</button>
+                  <button type="button" class="btn btn-outline btn-sm" id="toggle-bulk-btn">Bulk Paste from Notes</button>
+                </div>
+              </form>
+
+              <!-- Bulk import box -->
+              <div id="bulk-import-box" class="bulk-box hidden">
+                <label class="field-label" for="bulk-textarea">
+                  Paste one term per line using <code>-</code>, <code>=</code>, <code>,</code>, or Tab (e.g. <code>la huella - footprint</code>)
+                </label>
+                <textarea id="bulk-textarea" class="text-area" rows="5" placeholder="la huella - footprint&#10;aprovechar - to take advantage of&#10;el desafío - challenge"></textarea>
+                <div class="form-actions">
+                  <button type="button" class="btn btn-primary btn-sm" id="bulk-add-btn">Import Lines</button>
+                  <button type="button" class="btn btn-ghost btn-sm" id="bulk-cancel-btn">Cancel</button>
+                </div>
+              </div>
+
+              <!-- Cards table -->
+              <div class="cards-list-section">
+                <div class="cards-list-head">
+                  <h3>Cards (<span id="editor-card-count">0</span>)</h3>
+                </div>
+                <div id="editor-cards-list" class="editor-cards-list"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <footer class="app-footer">
+      <span>¡Aprobado! · Spanish 3–4 Study Studio · Saved locally in your browser</span>
+    </footer>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -16,5 +16,11 @@
     "category": "Robotics",
     "desc": "USB Web Serial controller & routine database for the Ender 3 V2 robot arm",
     "path": "./ender-arm/index.html"
+  },
+  {
+    "name": "¡Aprobado! Spanish 3–4 Studio",
+    "category": "Study",
+    "desc": "Flashcards, fill-in-the-blank grammar practice, vocab quizzes, and custom word lists for Spanish 3–4",
+    "path": "./spanish-studio/index.html"
   }
 ]
