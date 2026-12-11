@@ -3,18 +3,29 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ENDER-ARM // Studio</title>
+  <title>Ender-Arm Studio // Robotics Control &amp; Telemetry</title>
   <style>
     :root {
-      --bg: #070707;
-      --panel: #101010;
-      --panel-sub: #161616;
-      --border: #242424;
-      --border-hi: #3e3e3e;
-      --white: #f5f5f5;
-      --muted: #828282;
+      --bg: #090a0d;
+      --panel: #111318;
+      --panel-sub: #171a21;
+      --panel-hi: #1e222b;
+      --border: #252934;
+      --border-hi: #3b4254;
+      --white: #f3f5f8;
+      --muted: #8b93a6;
       --red: #e52521;
-      --red-dim: rgba(229, 37, 33, 0.16);
+      --red-dim: rgba(229, 37, 33, 0.15);
+      --green: #22c55e;
+      --green-dim: rgba(34, 197, 94, 0.14);
+      --amber: #f59e0b;
+      --amber-dim: rgba(245, 158, 11, 0.15);
+      --blue: #38bdf8;
+      --ax-x: #ef4444;
+      --ax-y: #38bdf8;
+      --ax-z: #22c55e;
+      --ax-a: #f59e0b;
+      --radius: 6px;
       --mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
     }
 
@@ -24,9 +35,9 @@
       color: var(--white);
       font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       font-size: 13px;
-      line-height: 1.4;
-      padding: 16px 22px 28px;
-      max-width: 1380px;
+      line-height: 1.45;
+      padding: 16px 22px 30px;
+      max-width: 1420px;
       margin: 0 auto;
       -webkit-font-smoothing: antialiased;
     }
@@ -38,12 +49,12 @@
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      padding-bottom: 12px;
+      padding-bottom: 13px;
       border-bottom: 1px solid var(--border);
       margin-bottom: 14px;
     }
-    .brand { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-    .brand-title { font-size: 14px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
+    .brand { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .brand-title { font-size: 15px; font-weight: 700; letter-spacing: 0.06em; }
     .brand-title span { color: var(--red); }
 
     .pill {
@@ -51,31 +62,32 @@
       align-items: center;
       gap: 6px;
       font-family: var(--mono);
-      font-size: 10px;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      padding: 4px 9px;
+      font-size: 10.5px;
+      letter-spacing: 0.03em;
+      padding: 4px 10px;
+      border-radius: 999px;
       border: 1px solid var(--border);
       background: var(--panel);
       color: var(--muted);
     }
-    .pill .dot { width: 6px; height: 6px; border-radius: 50%; background: #444; }
-    .pill.online { color: var(--white); border-color: var(--border-hi); }
-    .pill.online .dot { background: var(--red); box-shadow: 0 0 8px var(--red); }
-    .pill.ver-pill { cursor: pointer; color: var(--white); border-color: var(--border-hi); }
-    .pill.ver-pill:hover { border-color: var(--white); }
+    .pill .dot { width: 7px; height: 7px; border-radius: 50%; background: #4b5263; }
+    .pill.online { color: var(--white); border-color: rgba(34, 197, 94, 0.45); background: var(--green-dim); }
+    .pill.online .dot { background: var(--green); box-shadow: 0 0 8px var(--green); }
+    .pill.ver-pill { cursor: pointer; color: var(--white); border-color: var(--border-hi); border-radius: var(--radius); }
+    .pill.ver-pill:hover { border-color: var(--white); background: var(--panel-sub); }
     .pill.ver-pill.is-new { border-color: var(--red); background: var(--red-dim); color: var(--white); }
+
     .update-banner {
       display: none;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      padding: 8px 12px;
-      margin-bottom: 12px;
+      padding: 9px 13px;
+      margin-bottom: 14px;
+      border-radius: var(--radius);
       border: 1px solid var(--red);
       background: var(--red-dim);
-      font-family: var(--mono);
-      font-size: 11px;
+      font-size: 12px;
       color: var(--white);
     }
     .update-banner.show { display: flex; }
@@ -87,35 +99,35 @@
       background: var(--panel-sub);
       color: var(--white);
       border: 1px solid var(--border);
+      border-radius: var(--radius);
       padding: 7px 12px;
-      font-size: 11px;
+      font-size: 11.5px;
       font-weight: 600;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
+      letter-spacing: 0.02em;
       cursor: pointer;
       transition: background 0.12s, border-color 0.12s, color 0.12s;
       user-select: none;
     }
-    button:hover { background: #222; border-color: var(--border-hi); }
-    button:active { background: #2c2c2c; }
-    button.primary { background: var(--white); color: #000; border-color: var(--white); }
-    button.primary:hover { background: #dcdcdc; border-color: #dcdcdc; }
-    button.accent { background: var(--red); color: #fff; border-color: var(--red); }
-    button.accent:hover { background: #c41c18; border-color: #c41c18; }
-    button.outline-red { background: transparent; color: var(--red); border-color: var(--red); }
-    button.outline-red:hover, button.outline-red.active { background: var(--red); color: #fff; }
+    button:hover { background: var(--panel-hi); border-color: var(--border-hi); }
+    button:active { transform: translateY(0.5px); }
+    button.primary { background: var(--white); color: #090a0d; border-color: var(--white); font-weight: 700; }
+    button.primary:hover { background: #dfe4ec; border-color: #dfe4ec; }
+    button.accent { background: var(--red); color: #fff; border-color: var(--red); font-weight: 700; }
+    button.accent:hover { background: #c81e1a; border-color: #c81e1a; }
+    button.outline-red { background: transparent; color: #ff6b68; border-color: rgba(229, 37, 33, 0.65); }
+    button.outline-red:hover, button.outline-red.active { background: var(--red); border-color: var(--red); color: #fff; }
     button.active-state { border-color: var(--red); background: var(--red-dim); color: #fff; }
-    button.sm { padding: 5px 9px; font-size: 10px; }
-    button.xs { padding: 3px 7px; font-size: 9px; }
+    button.sm { padding: 5px 10px; font-size: 11px; }
+    button.xs { padding: 3px 8px; font-size: 10px; }
 
     /* MAIN 2-COLUMN WORKSPACE */
     .workspace {
       display: grid;
-      grid-template-columns: 1.02fr 0.98fr;
+      grid-template-columns: 0.96fr 1.04fr;
       gap: 16px;
       align-items: start;
     }
-    @media (max-width: 960px) { .workspace { grid-template-columns: 1fr; } }
+    @media (max-width: 1020px) { .workspace { grid-template-columns: 1fr; } }
 
     .col { display: flex; flex-direction: column; gap: 14px; }
 
@@ -129,20 +141,20 @@
       background: var(--panel);
       color: var(--muted);
       border: 1px solid var(--border);
-      padding: 10px 6px;
+      border-radius: var(--radius);
+      padding: 9px 6px;
       text-align: center;
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
+      font-size: 11.5px;
+      font-weight: 600;
       cursor: pointer;
       user-select: none;
+      transition: all 0.12s;
     }
     .nav-tab:hover { color: var(--white); border-color: var(--border-hi); }
     .nav-tab.active {
       color: var(--white);
       background: var(--panel-sub);
-      border-color: var(--white);
+      border-color: var(--border-hi);
       box-shadow: inset 0 -2px 0 var(--red);
     }
 
@@ -153,6 +165,7 @@
     .panel {
       background: var(--panel);
       border: 1px solid var(--border);
+      border-radius: var(--radius);
       padding: 14px;
       display: flex;
       flex-direction: column;
@@ -164,14 +177,14 @@
       align-items: center;
       gap: 8px;
       flex-wrap: wrap;
-      padding-bottom: 8px;
+      padding-bottom: 9px;
       border-bottom: 1px solid var(--border);
     }
+    .panel-title-wrap { display: flex; flex-direction: column; gap: 2px; }
     .panel-title {
-      font-size: 11px;
+      font-size: 12.5px;
       font-weight: 700;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
+      letter-spacing: 0.02em;
       display: flex;
       align-items: center;
       gap: 8px;
@@ -180,9 +193,11 @@
       content: "";
       display: inline-block;
       width: 3px;
-      height: 11px;
+      height: 12px;
+      border-radius: 2px;
       background: var(--red);
     }
+    .panel-sub { font-size: 11px; color: var(--muted); }
 
     .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
     .spacer { flex: 1; }
@@ -194,6 +209,7 @@
       background: var(--bg);
       color: var(--white);
       border: 1px solid var(--border);
+      border-radius: var(--radius);
       padding: 6px 8px;
       font-size: 12px;
       font-family: var(--mono);
@@ -207,24 +223,27 @@
       -webkit-appearance: none;
       appearance: none;
       flex: 1;
-      height: 4px;
-      background: #2a2a2a;
+      height: 5px;
+      border-radius: 3px;
+      background: #272c38;
       outline: none;
       cursor: pointer;
     }
     input[type="range"]::-webkit-slider-thumb {
       -webkit-appearance: none;
-      width: 14px;
-      height: 14px;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
       background: var(--red);
       border: 2px solid var(--white);
       cursor: pointer;
     }
 
-    /* PRO SPEED CONTROLLER */
+    /* SPEED CONTROLLER */
     .speed-card {
       background: var(--bg);
       border: 1px solid var(--border);
+      border-radius: var(--radius);
       padding: 11px 13px;
       display: flex;
       flex-direction: column;
@@ -232,29 +251,19 @@
     }
     .speed-top {
       display: flex;
-      align-items: baseline;
+      align-items: center;
       justify-content: space-between;
       gap: 10px;
       flex-wrap: wrap;
     }
     .speed-big {
       font-family: var(--mono);
-      font-size: 20px;
+      font-size: 22px;
       font-weight: 700;
       color: var(--white);
-      letter-spacing: -0.02em;
     }
-    .speed-big span { font-size: 11px; color: var(--red); margin-left: 3px; }
-    .speed-presets {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 5px;
-    }
-    .speed-slider-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
+    .speed-big span { font-size: 12px; color: var(--muted); font-weight: 500; margin-left: 4px; }
+    .speed-slider-row { display: flex; align-items: center; gap: 8px; }
 
     /* MOTOR SELECTOR & JOG */
     .motor-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
@@ -265,14 +274,17 @@
       background: var(--bg);
       color: var(--muted);
       border: 1px solid var(--border);
-      padding: 8px 4px;
+      border-radius: var(--radius);
+      padding: 7px 5px;
       text-align: center;
-      font-size: 10px;
-      font-weight: 700;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
+      font-size: 11px;
+      font-weight: 600;
       cursor: pointer;
       user-select: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
     }
     .tab:hover { color: var(--white); border-color: var(--border-hi); }
     .tab.active {
@@ -281,14 +293,14 @@
       border-color: var(--white);
       box-shadow: inset 0 -2px 0 var(--red);
     }
+    .ax-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
 
     .hold-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .hold-btn {
-      padding: 11px;
+      padding: 10px;
       background: var(--bg);
       border: 1px solid var(--border-hi);
-      font-size: 11px;
-      letter-spacing: 0.08em;
+      font-size: 11.5px;
     }
     .hold-btn:active, .hold-btn.holding { background: var(--red); border-color: var(--red); color: #fff; }
     .step-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; }
@@ -296,22 +308,24 @@
     /* WASD + XY PAD */
     .vector-deck {
       display: grid;
-      grid-template-columns: 1fr 124px;
+      grid-template-columns: 1fr 126px;
       gap: 12px;
       align-items: center;
       background: var(--bg);
       border: 1px solid var(--border);
+      border-radius: var(--radius);
       padding: 10px 12px;
     }
-    .key-clusters { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-    .wasd-grid { display: grid; grid-template-columns: repeat(3, 34px); grid-template-rows: repeat(2, 30px); gap: 4px; }
-    .aux-keys  { display: grid; grid-template-columns: repeat(2, 42px); grid-template-rows: repeat(2, 30px); gap: 4px; }
+    .key-clusters { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .wasd-grid { display: grid; grid-template-columns: repeat(3, 36px); grid-template-rows: repeat(2, 32px); gap: 4px; }
+    .aux-keys  { display: grid; grid-template-columns: repeat(2, 46px); grid-template-rows: repeat(2, 32px); gap: 4px; }
     .kcap {
       background: var(--panel-sub);
       border: 1px solid var(--border-hi);
-      color: var(--muted);
+      border-radius: 4px;
+      color: var(--white);
       font-family: var(--mono);
-      font-size: 10px;
+      font-size: 10.5px;
       font-weight: 700;
       display: flex;
       flex-direction: column;
@@ -321,24 +335,26 @@
       user-select: none;
       cursor: pointer;
     }
-    .kcap small { font-size: 8px; font-weight: 400; opacity: 0.75; }
+    .kcap small { font-size: 8px; font-weight: 400; color: var(--muted); }
     .kcap.held { background: var(--red); border-color: var(--white); color: #fff; box-shadow: 0 0 10px rgba(229, 37, 33, 0.45); }
+    .kcap.held small { color: #ffe2e1; }
 
     .xy-pad {
       position: relative;
-      width: 124px;
-      height: 84px;
-      background: #050505;
+      width: 126px;
+      height: 86px;
+      background: #060709;
       border: 1px solid var(--border-hi);
+      border-radius: var(--radius);
       cursor: crosshair;
       touch-action: none;
       overflow: hidden;
     }
-    .xy-pad::before { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: #1e1e1e; }
-    .xy-pad::after  { content: ""; position: absolute; top: 50%; left: 0; right: 0; height: 1px; background: #1e1e1e; }
+    .xy-pad::before { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: #1c2029; }
+    .xy-pad::after  { content: ""; position: absolute; top: 50%; left: 0; right: 0; height: 1px; background: #1c2029; }
     .xy-puck {
       position: absolute;
-      width: 12px; height: 12px;
+      width: 13px; height: 13px;
       background: var(--red);
       border: 2px solid var(--white);
       border-radius: 50%;
@@ -347,65 +363,199 @@
       pointer-events: none;
       z-index: 2;
     }
-    .xy-lbl { position: absolute; bottom: 3px; right: 5px; font-family: var(--mono); font-size: 8px; color: #555; pointer-events: none; }
+    .xy-lbl { position: absolute; bottom: 4px; right: 6px; font-family: var(--mono); font-size: 8.5px; color: #646d82; pointer-events: none; }
 
-    /* COMPACT JOINT SLIDERS */
+    /* JOINT SLIDERS */
     .axis-list { display: flex; flex-direction: column; gap: 7px; }
     .axis-row {
       background: var(--bg);
       border: 1px solid var(--border);
+      border-radius: var(--radius);
       padding: 8px 11px;
       display: flex;
       flex-direction: column;
       gap: 6px;
     }
-    .axis-row.disabled { opacity: 0.4; }
-    .axis-row.limit-hit { border-color: var(--red); box-shadow: inset 2px 0 0 var(--red); }
+    .axis-row.disabled { opacity: 0.45; }
+    .axis-row.limit-hit { border-color: var(--red); box-shadow: inset 3px 0 0 var(--red); }
     .axis-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    .axis-name { font-weight: 600; font-size: 11px; letter-spacing: 0.05em; text-transform: uppercase; display: flex; align-items: center; gap: 7px; }
-    .ratio-badge { font-family: var(--mono); font-size: 9px; padding: 1px 5px; border: 1px solid var(--border-hi); color: var(--muted); }
-    .limit-badge { font-family: var(--mono); font-size: 9px; color: var(--red); font-weight: 700; letter-spacing: 0.05em; }
-    .readout { font-family: var(--mono); font-size: 12px; font-weight: 700; min-width: 48px; text-align: right; }
+    .axis-name { font-weight: 600; font-size: 12px; display: flex; align-items: center; gap: 7px; }
+    .ratio-badge { font-family: var(--mono); font-size: 9.5px; padding: 1px 6px; border-radius: 4px; border: 1px solid var(--border-hi); color: var(--muted); }
+    .limit-badge { font-family: var(--mono); font-size: 9.5px; color: #ff6b68; font-weight: 700; }
+    .readout { font-family: var(--mono); font-size: 12.5px; font-weight: 700; min-width: 50px; text-align: right; }
     .axis-ctrl { display: flex; align-items: center; gap: 8px; }
 
-    /* SETUP TAB: LIMITS & GEARBOXES */
+    /* SETUP TAB */
     .setup-grid { display: flex; flex-direction: column; gap: 6px; }
     .setup-row {
       display: grid;
-      grid-template-columns: 74px 1fr;
+      grid-template-columns: 92px 1fr;
       gap: 10px;
       align-items: center;
       background: var(--bg);
       border: 1px solid var(--border);
-      padding: 7px 10px;
+      border-radius: var(--radius);
+      padding: 8px 10px;
     }
-    .setup-axis { font-family: var(--mono); font-size: 11px; font-weight: 700; }
-    .setup-axis small { display: block; font-size: 9px; color: var(--muted); font-weight: 400; }
-    .setup-fields { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-family: var(--mono); font-size: 10px; color: var(--muted); }
-    .setup-fields input[type="number"] { width: 62px; padding: 4px 6px; font-size: 11px; }
+    .setup-axis { font-size: 11.5px; font-weight: 700; }
+    .setup-axis small { display: block; font-family: var(--mono); font-size: 9.5px; color: var(--muted); font-weight: 400; }
+    .setup-fields { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-family: var(--mono); font-size: 10.5px; color: var(--muted); }
+    .setup-fields input[type="number"] { width: 64px; padding: 4px 6px; font-size: 11px; }
     .setup-fields strong { color: var(--white); }
-    .setup-fields strong.red { color: var(--red); }
+    .setup-fields strong.red { color: #ff6b68; }
 
     /* IK & PATTERNS */
-    .tcp-bar {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 6px;
-      font-family: var(--mono);
-    }
-    .tcp-box { background: var(--bg); border: 1px solid var(--border); padding: 6px 8px; }
-    .tcp-box small { display: block; font-size: 9px; color: var(--muted); }
-    .tcp-box strong { font-size: 12px; color: var(--white); }
-    .tcp-box strong.red { color: var(--red); }
+    .tcp-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; font-family: var(--mono); }
+    .tcp-box { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 7px 9px; }
+    .tcp-box small { display: block; font-size: 9.5px; color: var(--muted); font-family: inherit; }
+    .tcp-box strong { font-size: 12.5px; color: var(--white); }
+    .tcp-box strong.red { color: var(--blue); }
 
-    .ik-grid { display: flex; flex-direction: column; gap: 7px; background: var(--bg); border: 1px solid var(--border); padding: 10px 12px; }
-    .ik-row { display: grid; grid-template-columns: 50px 38px 1fr 38px 56px; gap: 6px; align-items: center; }
+    .ik-grid { display: flex; flex-direction: column; gap: 8px; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 11px 12px; }
+    .ik-row { display: grid; grid-template-columns: 64px 38px 1fr 38px 58px; gap: 6px; align-items: center; }
     .ik-lbl { font-family: var(--mono); font-size: 11px; font-weight: 700; }
     .ik-lbl span { color: var(--red); }
-    .pattern-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
-    .preset-grid  { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+    .pattern-grid, .preset-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
 
-    /* RIGHT COLUMN: 3D TWIN & TELEMETRY */
+    /* =========================================================================
+       STATISTICS-FIRST TELEMETRY DASHBOARD (RIGHT COLUMN)
+       ========================================================================= */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+    @media (min-width: 620px) {
+      .kpi-grid { grid-template-columns: repeat(4, 1fr); }
+    }
+    .kpi-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 9px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .kpi-lbl {
+      font-size: 10.5px;
+      color: var(--muted);
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+    }
+    .kpi-val {
+      font-family: var(--mono);
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--white);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .kpi-sub {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .status-tag {
+      font-family: var(--mono);
+      font-size: 9.5px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--panel-sub);
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+    .status-tag.good { color: var(--green); border-color: rgba(34, 197, 94, 0.4); background: var(--green-dim); }
+    .status-tag.warn { color: var(--amber); border-color: rgba(245, 158, 11, 0.4); background: var(--amber-dim); }
+    .status-tag.bad  { color: #ff6b68; border-color: rgba(229, 37, 33, 0.5); background: var(--red-dim); }
+
+    /* PER-JOINT LIVE STATISTICS TABLE */
+    .joint-stats-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .jstat-head {
+      display: grid;
+      grid-template-columns: 1.15fr 1.25fr 0.75fr 0.95fr;
+      gap: 8px;
+      padding: 0 10px 3px;
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .jstat-row {
+      display: grid;
+      grid-template-columns: 1.15fr 1.25fr 0.75fr 0.95fr;
+      gap: 8px;
+      align-items: center;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 8px 10px;
+      cursor: pointer;
+      transition: border-color 0.12s, background 0.12s;
+    }
+    .jstat-row:hover { border-color: var(--border-hi); }
+    .jstat-row.selected { border-color: var(--border-hi); background: #10131a; box-shadow: inset 3px 0 0 var(--red); }
+    .jstat-name { display: flex; align-items: center; gap: 7px; font-weight: 600; font-size: 12px; }
+    .jstat-meta { font-family: var(--mono); font-size: 9.5px; color: var(--muted); margin-top: 1px; }
+
+    .jstat-cell { display: flex; flex-direction: column; gap: 4px; font-family: var(--mono); }
+    .jstat-main { font-size: 12px; font-weight: 700; color: var(--white); display: flex; justify-content: space-between; gap: 4px; }
+    .jstat-main small { font-size: 10px; font-weight: 400; color: var(--muted); }
+
+    .mini-bar {
+      width: 100%;
+      height: 5px;
+      background: #1d212b;
+      border-radius: 3px;
+      overflow: hidden;
+      position: relative;
+    }
+    .mini-bar-fill {
+      height: 100%;
+      border-radius: 3px;
+      transition: width 0.08s linear;
+    }
+
+    .gripper-stat-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 7px 10px;
+      font-size: 11.5px;
+    }
+
+    /* COBOT GUARD CARD */
+    .guard-bar {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 9px 11px;
+    }
+    .guard-bar.tripped { border-color: var(--red); background: var(--red-dim); }
+    .guard-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    /* COMPACT VISUALIZER (3D TWIN & SECONDARY CHARTS) */
     .graph-subbar {
       display: flex;
       align-items: center;
@@ -414,48 +564,35 @@
       flex-wrap: wrap;
       background: var(--bg);
       border: 1px solid var(--border);
+      border-radius: var(--radius);
       padding: 5px 8px;
     }
     .canvas-wrap {
       position: relative;
-      background: #050505;
+      background: #06070a;
       border: 1px solid var(--border);
-      height: 315px;
+      border-radius: var(--radius);
+      height: 225px;
       width: 100%;
       touch-action: none;
+      overflow: hidden;
     }
     canvas#telemetryCanvas { width: 100%; height: 100%; display: block; }
     .canvas-overlay-hint {
       position: absolute; bottom: 6px; left: 10px;
-      font-family: var(--mono); font-size: 9px; color: #666; pointer-events: none;
+      font-family: var(--mono); font-size: 9.5px; color: #70798f; pointer-events: none;
     }
     .cam-presets { position: absolute; top: 6px; right: 6px; display: flex; gap: 4px; z-index: 3; }
-
-    .telemetry-metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; font-family: var(--mono); font-size: 10px; }
-    .metric-cell { background: var(--bg); border: 1px solid var(--border); padding: 6px 8px; display: flex; flex-direction: column; gap: 2px; }
-    .metric-lbl { color: var(--muted); font-size: 9px; }
-    .metric-val { color: var(--white); font-weight: 700; font-size: 11px; }
-    .metric-val.accent-txt { color: var(--red); }
-
-    .guard-bar {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      padding: 7px 10px;
-      flex-wrap: wrap;
-    }
-    .guard-bar.tripped { border-color: var(--red); background: var(--red-dim); }
 
     /* LIVE SERIAL BAR + EXPANDABLE TERMINAL */
     .serial-mini {
       display: flex;
       align-items: center;
       gap: 8px;
-      background: #050505;
+      background: #06070a;
       border: 1px solid var(--border);
-      padding: 6px 10px;
+      border-radius: var(--radius);
+      padding: 7px 10px;
       font-family: var(--mono);
       font-size: 11px;
     }
@@ -467,8 +604,9 @@
       color: var(--muted);
     }
     .terminal {
-      background: #050505;
+      background: #06070a;
       border: 1px solid var(--border);
+      border-radius: var(--radius);
       padding: 9px;
       height: 150px;
       overflow-y: auto;
@@ -478,8 +616,8 @@
       white-space: pre-wrap;
     }
     .tx { color: var(--white); }
-    .rx { color: #7a7a7a; }
-    .sys { color: var(--red); }
+    .rx { color: #8b93a6; }
+    .sys { color: #ff7b78; }
 
     /* TEACH & ROUTINES */
     .waypoint-strip { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
@@ -487,9 +625,10 @@
       flex: 0 0 auto;
       background: var(--bg);
       border: 1px solid var(--border-hi);
-      padding: 5px 8px;
+      border-radius: var(--radius);
+      padding: 5px 9px;
       font-family: var(--mono);
-      font-size: 10px;
+      font-size: 10.5px;
       display: flex;
       align-items: center;
       gap: 6px;
@@ -500,10 +639,11 @@
     .wp-del { color: var(--muted); font-weight: 700; cursor: pointer; padding: 0 2px; }
     .wp-del:hover { color: var(--red); }
 
-    .routine-list { display: flex; flex-direction: column; gap: 6px; max-height: 210px; overflow-y: auto; }
+    .routine-list { display: flex; flex-direction: column; gap: 6px; max-height: 215px; overflow-y: auto; }
     .routine-item {
       background: var(--bg);
       border: 1px solid var(--border);
+      border-radius: var(--radius);
       padding: 8px 10px;
       display: flex;
       justify-content: space-between;
@@ -516,66 +656,70 @@
   </style>
 </head>
 <body>
-  <!-- SLIM TOP BAR -->
+  <!-- TOP HEADER -->
   <header>
     <div class="brand">
       <div class="brand-title">ENDER-ARM <span>//</span> STUDIO</div>
-      <div id="versionPill" class="pill ver-pill" onclick="toggleVersionBanner()" title="Current Studio version — click for build info">v2.7</div>
-      <div id="statusPill" class="pill"><span class="dot"></span><span id="statusText">OFFLINE</span></div>
-      <div id="padPill" class="pill" title="Plug in any USB Gamepad"><span class="dot"></span><span id="padText">PAD: IDLE</span></div>
-      <div id="telemPill" class="pill"><span id="telemText">SIMULATED</span></div>
+      <div id="versionPill" class="pill ver-pill" onclick="toggleVersionBanner()" title="Click to view release notes">v2.8</div>
+      <div id="statusPill" class="pill"><span class="dot"></span><span id="statusText">Simulation Mode</span></div>
+      <div id="telemPill" class="pill" title="Telemetry data source"><span id="telemText">Physics Model</span></div>
+      <div id="padPill" class="pill" title="Plug in any USB controller"><span class="dot"></span><span id="padText">Gamepad Idle</span></div>
     </div>
 
     <div class="toolbar">
-      <a href="../index.html" class="pill ver-pill" style="text-decoration:none; padding: 7px 11px;" title="Back to App Hub">← HUB</a>
+      <a href="../index.html" class="pill ver-pill" style="text-decoration:none; padding: 6px 11px;" title="Back to App Hub">&larr; Hub</a>
       <button id="connectBtn" class="primary">Connect USB</button>
-      <button onclick="sendZero()" title="Set current physical position as 0° (G92)">Zero 0°</button>
-      <button onclick="resetPoseZero()" title="Move all enabled motors back to 0°">Home</button>
-      <button onclick="softReset()" title="Clear halt state (M999), re-enable motors, and zero">Reset</button>
-      <button class="accent" onclick="quickStop()" title="Immediate Stop (M410) [Esc]">Stop</button>
+      <button onclick="sendZero()" title="Set current physical arm pose as 0° on all joints (G92)">Set Zero</button>
+      <button onclick="resetPoseZero()" title="Smoothly drive all enabled joints back to 0°">Go Home</button>
+      <button onclick="softReset()" title="Clear board halt (M999), re-enable motors, and zero">Reset</button>
+      <button class="accent" onclick="quickStop()" title="Immediate Stop (M410) — Shortcut: Esc">Stop</button>
     </div>
   </header>
 
   <div id="updateBanner" class="update-banner">
-    <span id="updateBannerTxt">UPDATED TO v2.6</span>
+    <span id="updateBannerTxt">Updated to v2.8</span>
     <button class="xs" onclick="dismissVersionBanner()">Dismiss</button>
   </div>
 
   <div class="workspace">
-    <!-- LEFT COLUMN: CLEAN 4-TAB WORKSPACE -->
+    <!-- =====================================================================
+         LEFT COLUMN: 4-TAB CONTROL WORKSPACE
+         ===================================================================== -->
     <div class="col">
       <div class="nav-tabs" id="mainNavTabs">
-        <div class="nav-tab active" onclick="switchWorkspaceTab('control', this)">Control</div>
-        <div class="nav-tab" onclick="switchWorkspaceTab('ik', this)">IK &amp; Shapes</div>
+        <div class="nav-tab active" onclick="switchWorkspaceTab('control', this)">Move &amp; Jog</div>
+        <div class="nav-tab" onclick="switchWorkspaceTab('ik', this)">XYZ Reach</div>
         <div class="nav-tab" onclick="switchWorkspaceTab('routines', this)">Routines</div>
         <div class="nav-tab" onclick="switchWorkspaceTab('setup', this)">Setup &amp; Limits</div>
       </div>
 
-      <!-- TAB 1: CONTROL (CLEAN EVERYDAY DRIVING) -->
+      <!-- TAB 1: MOVE & JOG -->
       <div id="pane-control" class="tab-pane active">
-        <!-- PRO SPEED & MOTION CONTROLLER -->
         <div class="panel">
           <div class="panel-head">
-            <div class="panel-title">Speed &amp; Motion Controller</div>
+            <div class="panel-title-wrap">
+              <div class="panel-title">Speed &amp; Manual Jog</div>
+              <div class="panel-sub">Set rotation speed, then use buttons, keyboard keys, or the XY pad to steer</div>
+            </div>
             <div class="row" style="gap:4px;">
-              <span class="muted" style="font-size:10px;">ACCEL:</span>
-              <button id="acc-smooth" class="xs" onclick="setAccelProfile('smooth')">Smooth</button>
-              <button id="acc-balanced" class="xs active-state" onclick="setAccelProfile('balanced')">Balanced</button>
-              <button id="acc-snappy" class="xs" onclick="setAccelProfile('snappy')">Snappy</button>
+              <span class="muted" style="font-size:10.5px;">Feel:</span>
+              <button id="acc-smooth" class="xs" onclick="setAccelProfile('smooth')" title="Gentle starts and stops (400 °/s²)">Gentle</button>
+              <button id="acc-balanced" class="xs active-state" onclick="setAccelProfile('balanced')" title="Balanced everyday smoothness (900 °/s²)">Normal</button>
+              <button id="acc-snappy" class="xs" onclick="setAccelProfile('snappy')" title="Crisp, fast response (1600 °/s²)">Crisp</button>
             </div>
           </div>
 
           <div class="speed-card">
             <div class="speed-top">
               <div>
-                <div class="speed-big"><span id="speedBigVal" style="color:var(--white); font-size:22px; margin:0;">120</span><span>°/s</span></div>
-                <div class="muted" style="font-size:10px;">KEYS <strong style="color:var(--white);">[</strong> / <strong style="color:var(--white);">]</strong> ADJUST SPEED LIVE</div>
+                <div class="speed-big"><span id="speedBigVal" style="color:var(--white); font-size:22px; font-weight:700; margin:0;">120</span><span>°/sec target speed</span></div>
+                <div class="muted" style="font-size:10.5px;">Tip: Press <strong style="color:var(--white);">[</strong> or <strong style="color:var(--white);">]</strong> anytime to adjust speed while driving</div>
               </div>
               <div class="row" style="gap:4px;">
                 <button id="spd-25"  class="sm" onclick="setSpeedPreset(25)">Slow</button>
                 <button id="spd-90"  class="sm" onclick="setSpeedPreset(90)">Med</button>
                 <button id="spd-180" class="sm" onclick="setSpeedPreset(180)">Fast</button>
-                <button id="spd-320" class="sm" onclick="setSpeedPreset(320)">Turbo</button>
+                <button id="spd-320" class="sm" onclick="setSpeedPreset(320)">Max</button>
               </div>
             </div>
 
@@ -588,15 +732,15 @@
 
           <!-- MOTOR SELECTOR + JOG -->
           <div class="motor-tabs" id="motorTabs">
-            <div class="tab active" data-axis="X" onclick="selectMotor('X', this, event)">J1 Base [X]</div>
-            <div class="tab" data-axis="Y" onclick="selectMotor('Y', this, event)">J2 Shldr [Y]</div>
-            <div class="tab" data-axis="Z" onclick="selectMotor('Z', this, event)">J3 Elbow [Z]</div>
-            <div class="tab" data-axis="A" onclick="selectMotor('A', this, event)">J4 Wrist [A]</div>
+            <div class="tab active" data-axis="X" onclick="selectMotor('X', this, event)"><span class="ax-dot" style="background:var(--ax-x)"></span>J1 Base</div>
+            <div class="tab" data-axis="Y" onclick="selectMotor('Y', this, event)"><span class="ax-dot" style="background:var(--ax-y)"></span>J2 Shoulder</div>
+            <div class="tab" data-axis="Z" onclick="selectMotor('Z', this, event)"><span class="ax-dot" style="background:var(--ax-z)"></span>J3 Elbow</div>
+            <div class="tab" data-axis="A" onclick="selectMotor('A', this, event)"><span class="ax-dot" style="background:var(--ax-a)"></span>J4 Wrist</div>
           </div>
 
           <div class="hold-grid">
-            <button class="hold-btn" onpointerdown="startHoldSpin(-1, this)" onpointerup="stopHoldSpin(this)" onpointerleave="stopHoldSpin(this)">&larr; Hold CCW</button>
-            <button class="hold-btn" onpointerdown="startHoldSpin(1, this)" onpointerup="stopHoldSpin(this)" onpointerleave="stopHoldSpin(this)">Hold CW &rarr;</button>
+            <button class="hold-btn" onpointerdown="startHoldSpin(-1, this)" onpointerup="stopHoldSpin(this)" onpointerleave="stopHoldSpin(this)">&larr; Hold Reverse</button>
+            <button class="hold-btn" onpointerdown="startHoldSpin(1, this)" onpointerup="stopHoldSpin(this)" onpointerleave="stopHoldSpin(this)">Hold Forward &rarr;</button>
           </div>
 
           <div class="step-grid">
@@ -611,45 +755,48 @@
           <div class="vector-deck">
             <div>
               <div class="row" style="justify-content:space-between; margin-bottom:6px;">
-                <span class="muted" style="font-size:10px;">HOLD KEYS (<strong style="color:var(--white);">W+D+E</strong>) OR DRAG PAD</span>
+                <span class="muted" style="font-size:10.5px;">Hold keys (combine like <strong style="color:var(--white);">W + D</strong>) or drag pad:</span>
                 <div class="row" style="gap:4px;">
-                  <button id="kbdTopBtn" class="xs active-state" onclick="toggleKeyboardMode()">Keys: ON</button>
-                  <button id="multiSelBtn" class="xs" onclick="toggleMultiSelectMode()">Multi: OFF</button>
+                  <button id="kbdTopBtn" class="xs active-state" onclick="toggleKeyboardMode()" title="Enable/disable keyboard shortcuts">Keys: On</button>
+                  <button id="multiSelBtn" class="xs" onclick="toggleMultiSelectMode()" title="Jog multiple selected joints together">Multi-Joint: Off</button>
                 </div>
               </div>
               <div class="key-clusters">
                 <div class="wasd-grid">
                   <div></div>
-                  <div class="kcap" id="kcap-w" onpointerdown="vKeyDown('w')" onpointerup="vKeyUp('w')" onpointerleave="vKeyUp('w')">W<small>Y+</small></div>
+                  <div class="kcap" id="kcap-w" onpointerdown="vKeyDown('w')" onpointerup="vKeyUp('w')" onpointerleave="vKeyUp('w')">W<small>Shldr+</small></div>
                   <div></div>
-                  <div class="kcap" id="kcap-a" onpointerdown="vKeyDown('a')" onpointerup="vKeyUp('a')" onpointerleave="vKeyUp('a')">A<small>X-</small></div>
-                  <div class="kcap" id="kcap-s" onpointerdown="vKeyDown('s')" onpointerup="vKeyUp('s')" onpointerleave="vKeyUp('s')">S<small>Y-</small></div>
-                  <div class="kcap" id="kcap-d" onpointerdown="vKeyDown('d')" onpointerup="vKeyUp('d')" onpointerleave="vKeyUp('d')">D<small>X+</small></div>
+                  <div class="kcap" id="kcap-a" onpointerdown="vKeyDown('a')" onpointerup="vKeyUp('a')" onpointerleave="vKeyUp('a')">A<small>Base-</small></div>
+                  <div class="kcap" id="kcap-s" onpointerdown="vKeyDown('s')" onpointerup="vKeyUp('s')" onpointerleave="vKeyUp('s')">S<small>Shldr-</small></div>
+                  <div class="kcap" id="kcap-d" onpointerdown="vKeyDown('d')" onpointerup="vKeyUp('d')" onpointerleave="vKeyUp('d')">D<small>Base+</small></div>
                 </div>
                 <div class="aux-keys">
-                  <div class="kcap" id="kcap-q" onpointerdown="vKeyDown('q')" onpointerup="vKeyUp('q')" onpointerleave="vKeyUp('q')">Q<small>Z-</small></div>
-                  <div class="kcap" id="kcap-e" onpointerdown="vKeyDown('e')" onpointerup="vKeyUp('e')" onpointerleave="vKeyUp('e')">E<small>Z+</small></div>
-                  <div class="kcap" id="kcap-z" onpointerdown="vKeyDown('z')" onpointerup="vKeyUp('z')" onpointerleave="vKeyUp('z')">Z<small>A-</small></div>
-                  <div class="kcap" id="kcap-c" onpointerdown="vKeyDown('c')" onpointerup="vKeyUp('c')" onpointerleave="vKeyUp('c')">C<small>A+</small></div>
+                  <div class="kcap" id="kcap-q" onpointerdown="vKeyDown('q')" onpointerup="vKeyUp('q')" onpointerleave="vKeyUp('q')">Q<small>Elbow-</small></div>
+                  <div class="kcap" id="kcap-e" onpointerdown="vKeyDown('e')" onpointerup="vKeyUp('e')" onpointerleave="vKeyUp('e')">E<small>Elbow+</small></div>
+                  <div class="kcap" id="kcap-z" onpointerdown="vKeyDown('z')" onpointerup="vKeyUp('z')" onpointerleave="vKeyUp('z')">Z<small>Wrist-</small></div>
+                  <div class="kcap" id="kcap-c" onpointerdown="vKeyDown('c')" onpointerup="vKeyUp('c')" onpointerleave="vKeyUp('c')">C<small>Wrist+</small></div>
                 </div>
               </div>
             </div>
-            <div class="xy-pad" id="xyPad">
+            <div class="xy-pad" id="xyPad" title="Drag to steer Base (X) and Shoulder (Y) simultaneously">
               <div class="xy-puck" id="xyPuck"></div>
-              <span class="xy-lbl">X / Y PAD</span>
+              <span class="xy-lbl">BASE / SHLDR</span>
             </div>
           </div>
         </div>
 
-        <!-- CLEAN JOINT SLIDERS -->
+        <!-- JOINT SLIDERS -->
         <div class="panel">
           <div class="panel-head">
-            <div class="panel-title">Joints</div>
+            <div class="panel-title-wrap">
+              <div class="panel-title">Direct Joint Angles</div>
+              <div class="panel-sub">Drag any slider to position individual joints within their safe travel limits</div>
+            </div>
             <div class="row" style="gap:4px;">
-              <button id="softLimBtn" class="xs active-state" onclick="toggleSoftLimits()" title="Enforce MIN/MAX travel limits">Limits: ON</button>
-              <button id="liveBtn" class="xs active-state" onclick="toggleLiveFollow()">Live: ON</button>
-              <button class="xs" onclick="toggleGripperQuick()">Gripper [Space]</button>
-              <button class="xs outline-red" onclick="captureTeachWaypoint()">+ Pose [T]</button>
+              <button id="softLimBtn" class="xs active-state" onclick="toggleSoftLimits()" title="Prevent joints from moving past Min/Max limits">Limits: On</button>
+              <button id="liveBtn" class="xs active-state" onclick="toggleLiveFollow()" title="Send motion live while dragging sliders">Live: On</button>
+              <button class="xs" onclick="toggleGripperQuick()" title="Shortcut: Spacebar">Gripper [Space]</button>
+              <button class="xs outline-red" onclick="captureTeachWaypoint()" title="Save current arm angles as a waypoint (Shortcut: T)">+ Save Pose [T]</button>
             </div>
           </div>
 
@@ -657,42 +804,45 @@
         </div>
       </div>
 
-      <!-- TAB 2: IK & SHAPES -->
+      <!-- TAB 2: XYZ REACH (INVERSE KINEMATICS & SHAPES) -->
       <div id="pane-ik" class="tab-pane">
         <div class="panel">
           <div class="panel-head">
-            <div class="panel-title">Cartesian XYZ Inverse Kinematics</div>
+            <div class="panel-title-wrap">
+              <div class="panel-title">XYZ Coordinate Positioning (IK)</div>
+              <div class="panel-sub">Move the gripper tip in millimeters — Base, Shoulder, and Elbow solve automatically</div>
+            </div>
             <div class="row" style="gap:5px;">
-              <span id="ikStatusBadge" class="mono muted" style="font-size:10px;">IK: VALID</span>
-              <button id="ikElbowBtn" class="xs active-state" onclick="toggleElbowConfig()">Elbow: UP</button>
-              <button class="xs" onclick="syncIKFromCurrentFK()">Sync FK</button>
+              <span id="ikStatusBadge" class="status-tag good">Reachable</span>
+              <button id="ikElbowBtn" class="xs active-state" onclick="toggleElbowConfig()">Elbow: Up</button>
+              <button class="xs" onclick="syncIKFromCurrentFK()">Sync Current</button>
             </div>
           </div>
 
           <div class="tcp-bar">
-            <div class="tcp-box"><small>TCP X</small><strong id="hudTcpX">213.1 mm</strong></div>
-            <div class="tcp-box"><small>TCP Y</small><strong id="hudTcpY">0.0 mm</strong></div>
-            <div class="tcp-box"><small>TCP Z</small><strong id="hudTcpZ">203.2 mm</strong></div>
-            <div class="tcp-box"><small>REACH</small><strong id="hudReach" class="red">213.1 mm</strong></div>
+            <div class="tcp-box"><small>Forward (X)</small><strong id="hudTcpX">213.1 mm</strong></div>
+            <div class="tcp-box"><small>Sideways (Y)</small><strong id="hudTcpY">0.0 mm</strong></div>
+            <div class="tcp-box"><small>Height (Z)</small><strong id="hudTcpZ">203.2 mm</strong></div>
+            <div class="tcp-box"><small>Radial Reach</small><strong id="hudReach" class="red">213.1 mm</strong></div>
           </div>
 
           <div class="ik-grid">
             <div class="ik-row">
-              <div class="ik-lbl"><span>X</span> FWD</div>
+              <div class="ik-lbl"><span>X</span> Fwd</div>
               <button class="xs" onclick="nudgeIK('x', -10)">-10</button>
               <input type="range" id="ikX" min="20" max="295" value="213" oninput="solveAndApplyIK()" />
               <button class="xs" onclick="nudgeIK('x', 10)">+10</button>
               <div class="readout" id="ikXVal">213 mm</div>
             </div>
             <div class="ik-row">
-              <div class="ik-lbl"><span>Y</span> SIDE</div>
+              <div class="ik-lbl"><span>Y</span> Side</div>
               <button class="xs" onclick="nudgeIK('y', -10)">-10</button>
               <input type="range" id="ikY" min="-260" max="260" value="0" oninput="solveAndApplyIK()" />
               <button class="xs" onclick="nudgeIK('y', 10)">+10</button>
               <div class="readout" id="ikYVal">0 mm</div>
             </div>
             <div class="ik-row">
-              <div class="ik-lbl"><span>Z</span> HGT</div>
+              <div class="ik-lbl"><span>Z</span> Height</div>
               <button class="xs" onclick="nudgeIK('z', -10)">-10</button>
               <input type="range" id="ikZ" min="15" max="385" value="203" oninput="solveAndApplyIK()" />
               <button class="xs" onclick="nudgeIK('z', 10)">+10</button>
@@ -700,23 +850,26 @@
             </div>
           </div>
 
-          <div class="muted" style="font-size:10px; letter-spacing:0.06em;">QUICK POSES</div>
+          <div class="muted" style="font-size:10.5px; font-weight:600;">Quick Arm Poses</div>
           <div class="preset-grid">
-            <button class="sm" onclick="applyPosePreset(0, 0, 0, 0, 90)">Home</button>
-            <button class="sm" onclick="applyPosePreset(0, -45, 75, 0, 40)">Park</button>
-            <button class="sm" onclick="applyPosePreset(0, 35, 15, 0, 130)">Reach</button>
-            <button class="sm" onclick="applyPosePreset(45, 52, 22, 0, 35)">Pick R</button>
-            <button class="sm" onclick="applyPosePreset(-45, 52, 22, 0, 135)">Place L</button>
+            <button class="sm" onclick="applyPosePreset(0, 0, 0, 0, 90)">Home (0°)</button>
+            <button class="sm" onclick="applyPosePreset(0, -45, 75, 0, 40)">Fold / Park</button>
+            <button class="sm" onclick="applyPosePreset(0, 35, 15, 0, 130)">Reach Fwd</button>
+            <button class="sm" onclick="applyPosePreset(45, 52, 22, 0, 35)">Pick Right</button>
+            <button class="sm" onclick="applyPosePreset(-45, 52, 22, 0, 135)">Place Left</button>
           </div>
         </div>
 
         <div class="panel">
           <div class="panel-head">
-            <div class="panel-title">Geometric Pattern Generator</div>
+            <div class="panel-title-wrap">
+              <div class="panel-title">Demo Path Generator</div>
+              <div class="panel-sub">Trace smooth geometric shapes in 3D space around the current XYZ point</div>
+            </div>
             <div class="row" style="gap:6px;">
-              <span class="muted" style="font-size:10px;">SIZE: <strong id="patSizeLbl" class="mono" style="color:var(--white);">50mm</strong></span>
+              <span class="muted" style="font-size:10.5px;">Size: <strong id="patSizeLbl" class="mono" style="color:var(--white);">50 mm</strong></span>
               <input id="patSizeInput" type="range" min="20" max="110" value="50" style="width:95px;"
-                oninput="document.getElementById('patSizeLbl').textContent = this.value + 'mm'" />
+                oninput="document.getElementById('patSizeLbl').textContent = this.value + ' mm'" />
             </div>
           </div>
           <div class="pattern-grid">
@@ -733,61 +886,70 @@
       <div id="pane-routines" class="tab-pane">
         <div class="panel">
           <div class="panel-head">
-            <div class="panel-title">Teach Waypoints &amp; Motion Recorder</div>
+            <div class="panel-title-wrap">
+              <div class="panel-title">Teach Waypoints &amp; Motion Recorder</div>
+              <div class="panel-sub">Capture poses with [T] and play them back as a sequence</div>
+            </div>
             <div class="row" style="gap:5px;">
-              <button id="recLiveBtn" class="sm" onclick="toggleLiveRecording()">Rec Motion</button>
-              <button id="sweepBtn" class="sm outline-red" onclick="toggleSweep()">Sweep ±90°</button>
+              <button id="recLiveBtn" class="sm" onclick="toggleLiveRecording()">Record Live</button>
+              <button id="sweepBtn" class="sm outline-red" onclick="toggleSweep()">Test Sweep ±45°</button>
             </div>
           </div>
 
           <div class="row" style="justify-content:space-between;">
-            <span class="muted" style="font-size:10px;">CLICK WAYPOINT CHIP TO JUMP TO POSE:</span>
+            <span class="muted" style="font-size:10.5px;">Click any saved pose chip to move there:</span>
             <div class="row" style="gap:4px;">
-              <button class="xs" onclick="captureTeachWaypoint()">+ Capture [T]</button>
-              <button class="xs primary" onclick="playTeachWaypoints(false)">Play</button>
+              <button class="xs" onclick="captureTeachWaypoint()">+ Save Pose [T]</button>
+              <button class="xs primary" onclick="playTeachWaypoints(false)">Play Once</button>
               <button class="xs" onclick="playTeachWaypoints(true)">Loop</button>
-              <button class="xs" onclick="promoteStripToEditor()">To Editor</button>
+              <button class="xs" onclick="promoteStripToEditor()">Copy to G-Code</button>
               <button class="xs" onclick="clearTeachWaypoints()">Clear</button>
             </div>
           </div>
           <div id="waypointStrip" class="waypoint-strip"></div>
 
-          <div id="routineStatusRow" class="row" style="display:none; background:var(--red-dim); border:1px solid var(--red); padding:6px 10px;">
-            <span id="routineStatusTxt" class="mono" style="color:var(--white); font-size:11px;">EXECUTING...</span>
+          <div id="routineStatusRow" class="row" style="display:none; background:var(--red-dim); border:1px solid var(--red); border-radius:var(--radius); padding:7px 10px;">
+            <span id="routineStatusTxt" class="mono" style="color:var(--white); font-size:11px;">Running...</span>
             <span class="spacer"></span>
-            <button class="xs accent" onclick="abortRoutine()">Abort</button>
+            <button class="xs accent" onclick="abortRoutine()">Stop Routine</button>
           </div>
         </div>
 
         <div class="panel">
           <div class="panel-head">
-            <div class="panel-title">Saved Routines</div>
+            <div class="panel-title-wrap">
+              <div class="panel-title">Saved Routines Library</div>
+              <div class="panel-sub">Store reusable multi-step G-code programs in your browser</div>
+            </div>
             <div class="row" style="gap:4px;">
-              <button class="xs" onclick="exportDB()">Export JSON</button>
-              <button class="xs" onclick="document.getElementById('importFile').click()">Import</button>
+              <button class="xs" onclick="exportDB()">Backup JSON</button>
+              <button class="xs" onclick="document.getElementById('importFile').click()">Restore</button>
               <input id="importFile" type="file" accept=".json" style="display:none" onchange="importDB(event)" />
             </div>
           </div>
 
           <div class="row">
-            <input id="appName" type="text" style="flex:1;" placeholder="Routine Name" />
-            <button class="xs" onclick="recordKeyframe()">+ G1</button>
-            <button class="xs" onclick="addPauseStep()">+ 0.5s</button>
-            <button class="xs primary" onclick="saveApp()">Save</button>
+            <input id="appName" type="text" style="flex:1;" placeholder="New routine name..." />
+            <button class="xs" onclick="recordKeyframe()">+ Add Current Pose</button>
+            <button class="xs" onclick="addPauseStep()">+ 0.5s Pause</button>
+            <button class="xs primary" onclick="saveApp()">Save Routine</button>
           </div>
-          <textarea id="appSteps" rows="2" placeholder="G-code sequence (leave blank to save Teach Strip)"></textarea>
+          <textarea id="appSteps" rows="2" placeholder="G-code steps (leave empty to save your Waypoint Strip above)"></textarea>
           <div id="appList" class="routine-list"></div>
         </div>
       </div>
 
-      <!-- TAB 4: SETUP (SOFTWARE LIMITS, GEARBOX RATIOS, DRIVERS) -->
+      <!-- TAB 4: SETUP & LIMITS -->
       <div id="pane-setup" class="tab-pane">
         <div class="panel">
           <div class="panel-head">
-            <div class="panel-title">Software Travel Limits (MIN° / MAX°)</div>
+            <div class="panel-title-wrap">
+              <div class="panel-title">Software Travel Limits (Min° / Max°)</div>
+              <div class="panel-sub">Protect cables and printed parts by capping how far each joint can turn</div>
+            </div>
             <div class="row" style="gap:4px;">
-              <button id="softLimBtnSetup" class="xs active-state" onclick="toggleSoftLimits()">Limits: ON</button>
-              <button class="xs" onclick="resetDefaultLimits()">Reset Defaults</button>
+              <button id="softLimBtnSetup" class="xs active-state" onclick="toggleSoftLimits()">Limits: On</button>
+              <button class="xs" onclick="resetDefaultLimits()">Restore Defaults</button>
             </div>
           </div>
           <div id="limitsSetupContainer" class="setup-grid"></div>
@@ -795,14 +957,17 @@
 
         <div class="panel">
           <div class="panel-head">
-            <div class="panel-title">Per-Motor Gearbox Ratios</div>
+            <div class="panel-title-wrap">
+              <div class="panel-title">Gearbox &amp; Belt Ratios</div>
+              <div class="panel-sub">Calibrates steps-per-degree so a 90° command rotates the physical joint by 90°</div>
+            </div>
             <div class="row" style="gap:4px;">
               <button class="xs" onclick="applyGearPreset('bench')">All 1:1</button>
-              <button class="xs" onclick="applyGearPreset('cobot')">1/4/4/1</button>
-              <button class="xs" onclick="applyGearPreset('heavy')">4/10/6/3</button>
+              <button class="xs" onclick="applyGearPreset('cobot')">Cobot (1/4/4/1)</button>
+              <button class="xs" onclick="applyGearPreset('heavy')">Heavy (4/10/6/3)</button>
               <button class="xs" onclick="openToothCalcPrompt()">Tooth Calc</button>
-              <button class="xs primary" onclick="pushGearRatiosToBoard(false)">Apply [M92]</button>
-              <button class="xs outline-red" onclick="pushGearRatiosToBoard(true)">Save [M500]</button>
+              <button class="xs primary" onclick="pushGearRatiosToBoard(false)">Apply to Board</button>
+              <button class="xs outline-red" onclick="pushGearRatiosToBoard(true)">Save to Board</button>
             </div>
           </div>
           <div id="gearboxContainer" class="setup-grid"></div>
@@ -810,134 +975,199 @@
 
         <div class="panel">
           <div class="panel-head">
-            <div class="panel-title">TMC2209 Drivers &amp; Board Controls</div>
+            <div class="panel-title-wrap">
+              <div class="panel-title">Motor Drivers &amp; Board Utilities</div>
+              <div class="panel-sub">TMC2209 motor holding torque, quiet mode, and diagnostics</div>
+            </div>
             <div class="row" style="gap:4px;">
-              <button class="xs" onclick="sendCmd('M17')">Lock</button>
-              <button class="xs" onclick="sendCmd('M18')">Free</button>
-              <button class="xs" onclick="sendCmd('M122')">M122</button>
-              <button class="xs" onclick="sendCmd('M119')">M119</button>
+              <button class="xs" onclick="sendCmd('M17')" title="Energize and hold motors">Hold Motors</button>
+              <button class="xs" onclick="sendCmd('M18')" title="Release motors so you can move the arm by hand">Release Motors</button>
+              <button class="xs" onclick="sendCmd('M122')" title="Check TMC2209 UART driver status in terminal">Driver Check</button>
+              <button class="xs" onclick="sendCmd('M119')" title="Check limit switch states in terminal">Endstops</button>
             </div>
           </div>
           <div class="row">
-            <span class="muted" style="width:86px;">CURRENT (mA)</span>
+            <span class="muted" style="width:96px;">Motor Current</span>
             <input id="drvCurrentSlider" type="range" min="350" max="950" step="25" value="600"
               oninput="document.getElementById('drvCurrentVal').textContent = this.value + ' mA'" />
-            <span id="drvCurrentVal" class="mono" style="width:50px; text-align:right;">600 mA</span>
-            <button class="xs" onclick="applyDriverCurrent()">Set [M906]</button>
+            <span id="drvCurrentVal" class="mono" style="width:54px; text-align:right;">600 mA</span>
+            <button class="xs" onclick="applyDriverCurrent()">Apply Current</button>
           </div>
           <div class="row">
-            <button class="xs" onclick="sendCmd('M569 S1 X Y Z A')">StealthChop</button>
-            <button class="xs" onclick="sendCmd('M569 S0 X Y Z A')">SpreadCycle</button>
+            <button class="xs" onclick="sendCmd('M569 S1 X Y Z A')">Quiet Mode (StealthChop)</button>
+            <button class="xs" onclick="sendCmd('M569 S0 X Y Z A')">High-Torque (SpreadCycle)</button>
             <button class="xs" onclick="sendCmd('M500')">Save EEPROM</button>
             <span class="spacer"></span>
-            <button class="xs outline-red" onclick="rebootBoard()">Reboot MCU</button>
-            <button class="xs outline-red" onclick="hardEstop()">Hard Kill [M112]</button>
+            <button class="xs outline-red" onclick="rebootBoard()">Reboot Board</button>
+            <button class="xs outline-red" onclick="hardEstop()">Emergency Kill</button>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- RIGHT COLUMN: ALWAYS-VISIBLE 3D TWIN, TELEMETRY, GUARD & COMPACT SERIAL -->
+    <!-- =====================================================================
+         RIGHT COLUMN: STATISTICS-FIRST LIVE TELEMETRY + COMPACT VISUALIZER
+         ===================================================================== -->
     <div class="col">
+      <!-- PRIMARY PANEL: LIVE ARM STATISTICS -->
       <div class="panel">
         <div class="panel-head">
-          <div class="panel-title">3D Digital Twin &amp; Telemetry</div>
-          <div class="row" style="gap:4px;">
-            <button id="hwSensorBtn" class="xs" onclick="toggleHwSensor()" title="Poll real TMC2209 StallGuard telemetry">HW Sensor: OFF</button>
-            <button id="audioBtn" class="xs" onclick="toggleAudioAlerts()">Audio: OFF</button>
-            <button id="pauseGraphBtn" class="xs" onclick="toggleGraphPause()">Freeze</button>
-            <button class="xs" onclick="clearTelemetry()">Clear</button>
-            <button class="xs" onclick="exportTelemetryCSV()">CSV</button>
-          </div>
-        </div>
-
-        <div class="graph-tabs" id="graphTabs">
-          <div class="tab active" onclick="setGraphMode('twin3d', this)">3D Twin</div>
-          <div class="tab" onclick="setGraphMode('workspace', this)">2D IK</div>
-          <div class="tab" onclick="setGraphMode('resistance', this)">Resistance</div>
-          <div class="tab" onclick="setGraphMode('trajectory', this)">Position</div>
-          <div class="tab" onclick="setGraphMode('velocity', this)">Velocity</div>
-          <div class="tab" onclick="setGraphMode('multiaxis', this)">All Axes</div>
-        </div>
-
-        <div class="graph-subbar">
-          <div class="row" style="gap:4px;">
-            <span class="muted" style="font-size:9px;">AXIS:</span>
-            <button id="gAx-X" class="xs active-state" onclick="setGraphAxis('X')">X</button>
-            <button id="gAx-Y" class="xs" onclick="setGraphAxis('Y')">Y</button>
-            <button id="gAx-Z" class="xs" onclick="setGraphAxis('Z')">Z</button>
-            <button id="gAx-A" class="xs" onclick="setGraphAxis('A')">A</button>
-            <button id="gAx-FOLLOW" class="xs active-state" onclick="toggleGraphFollowMotor()">Sync</button>
+          <div class="panel-title-wrap">
+            <div class="panel-title">Live Arm Statistics &amp; Health</div>
+            <div class="panel-sub">Real-time angles, speeds, range usage, and motor load across all joints</div>
           </div>
           <div class="row" style="gap:4px;">
-            <span class="muted" style="font-size:9px;">WIN:</span>
-            <button id="win-5" class="xs" onclick="setTimeWindow(5)">5s</button>
-            <button id="win-12" class="xs active-state" onclick="setTimeWindow(12)">12s</button>
-            <button id="win-30" class="xs" onclick="setTimeWindow(30)">30s</button>
+            <button id="hwSensorBtn" class="xs" onclick="toggleHwSensor()" title="Stream live position &amp; TMC2209 load data from the board">Board Sensors: Off</button>
+            <button id="audioBtn" class="xs" onclick="toggleAudioAlerts()" title="Beep on limits and safety trips">Sound: Off</button>
+            <button id="pauseGraphBtn" class="xs" onclick="toggleGraphPause()">Pause</button>
+            <button class="xs" onclick="clearTelemetry()" title="Reset peak load, odometer, and chart history">Reset Stats</button>
+            <button class="xs" onclick="exportTelemetryCSV()" title="Download recorded statistics as CSV">Export CSV</button>
           </div>
         </div>
 
-        <div class="canvas-wrap" id="canvasWrap">
-          <canvas id="telemetryCanvas"></canvas>
-          <div class="cam-presets" id="camPresets">
-            <button class="xs" onclick="setCameraView(-0.62, 0.44)">ISO</button>
-            <button class="xs" onclick="setCameraView(0.0, 0.08)">SIDE</button>
-            <button class="xs" onclick="setCameraView(-1.57, 0.08)">FRONT</button>
-            <button class="xs" onclick="setCameraView(-0.78, 1.32)">TOP</button>
+        <!-- 4 TOP SUMMARY KPI CARDS -->
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-lbl"><span>Motion Status</span><span id="statStateTag" class="status-tag good">Idle</span></div>
+            <div class="kpi-val" id="statCombinedSpd">0.0 °/s</div>
+            <div class="kpi-sub" id="statTargetSpd">Target: 120 °/s (Normal)</div>
           </div>
-          <div class="canvas-overlay-hint" id="canvasHint">DRAG TO ORBIT 3D CAMERA // DASHED = PROJECTED, SOLID = LIVE</div>
-        </div>
 
-        <div class="telemetry-metrics">
-          <div class="metric-cell">
-            <span class="metric-lbl">AXIS / STALLGUARD</span>
-            <span id="mSgRaw" class="metric-val">X // SG: SIM</span>
+          <div class="kpi-card">
+            <div class="kpi-lbl"><span>Gripper Tip (XYZ)</span><span class="status-tag" id="statReachTag">213 mm</span></div>
+            <div class="kpi-val" id="statTcpXYZ">213, 0, 203</div>
+            <div class="kpi-sub" id="statElbowCfg">mm · Elbow Up</div>
           </div>
-          <div class="metric-cell">
-            <span class="metric-lbl">MEAS vs PROJ LOAD</span>
-            <span id="mLoadCmp" class="metric-val">0% vs 0%</span>
+
+          <div class="kpi-card">
+            <div class="kpi-lbl"><span>Motor Effort</span><span id="statLoadTag" class="status-tag good">Nominal</span></div>
+            <div class="kpi-val" id="statAvgLoad">9% avg</div>
+            <div class="kpi-sub" id="statPeakLoad">Session Peak: 9%</div>
           </div>
-          <div class="metric-cell">
-            <span class="metric-lbl">RESISTANCE DELTA</span>
-            <span id="mDelta" class="metric-val accent-txt">+0% NOMINAL</span>
-          </div>
-          <div class="metric-cell">
-            <span class="metric-lbl">PEAK / LAG</span>
-            <span id="mLag" class="metric-val">PK 0% // 0.0°</span>
+
+          <div class="kpi-card">
+            <div class="kpi-lbl"><span>Session Activity</span><span id="statPingTag" class="status-tag">Sim</span></div>
+            <div class="kpi-val" id="statOdometer">0° moved</div>
+            <div class="kpi-sub" id="statCmdCount">0 cmds · 0.0 turns</div>
           </div>
         </div>
 
+        <!-- PER-JOINT LIVE STATISTICS ROWS -->
+        <div>
+          <div class="jstat-head">
+            <div>Joint &amp; Gear</div>
+            <div>Angle &amp; Travel Range</div>
+            <div>Speed</div>
+            <div>Effort / Peak</div>
+          </div>
+          <div class="joint-stats-list" id="jointStatsList">
+            <!-- Populated once & updated smoothly at 20 Hz -->
+          </div>
+        </div>
+
+        <!-- GRIPPER & SELECTED JOINT DETAIL BAR -->
+        <div class="gripper-stat-bar">
+          <div class="row" style="gap:8px;">
+            <span class="muted">Servo Gripper:</span>
+            <strong id="statGripperTxt" class="mono">90° (Half Open)</strong>
+          </div>
+          <div class="row" style="gap:8px;">
+            <span class="muted">Focus Joint:</span>
+            <strong id="mSgRaw" class="mono">J1 Base · 1:1</strong>
+            <span class="muted">|</span>
+            <span id="mLoadCmp" class="mono muted">Load 9% (Est 9%)</span>
+            <span id="mDelta" class="status-tag good">+0% Normal</span>
+            <span id="mLag" class="mono muted">Lag 0.0°</span>
+          </div>
+        </div>
+
+        <!-- COBOT COLLISION GUARD -->
         <div class="guard-bar" id="guardBar">
-          <button id="guardToggleBtn" class="xs" onclick="toggleSafetyGuard()">Cobot Guard: OFF</button>
-          <span class="muted" style="font-size:10px;">TRIP</span>
-          <input id="guardLimitSlider" type="range" min="15" max="80" value="38" style="max-width:95px;"
-            oninput="document.getElementById('guardLimitVal').textContent = '+' + this.value + '%'" />
-          <span id="guardLimitVal" class="mono" style="font-size:10px; width:34px;">+38%</span>
-          <button class="xs" onclick="calibrateBaseline()">Calibrate</button>
-          <span class="spacer"></span>
-          <span id="guardStateTxt" class="mono muted" style="font-size:10px;">STANDBY</span>
+          <div class="guard-top">
+            <button id="guardToggleBtn" class="xs" onclick="toggleSafetyGuard()">Collision Guard: Off</button>
+            <span class="muted" style="font-size:10.5px;">Auto-stop if effort spikes by</span>
+            <input id="guardLimitSlider" type="range" min="15" max="80" value="38" style="max-width:100px;"
+              oninput="document.getElementById('guardLimitVal').textContent = '+' + this.value + '%'" />
+            <span id="guardLimitVal" class="mono" style="font-size:10.5px; font-weight:700; width:36px;">+38%</span>
+            <button class="xs" onclick="calibrateBaseline()" title="Save current free-running effort as normal baseline">Re-Zero Load</button>
+            <span class="spacer"></span>
+            <span id="guardStateTxt" class="status-tag">Standby</span>
+          </div>
+          <div id="simDragRow" class="row" style="padding-top:2px; justify-content:space-between;">
+            <span class="muted" style="font-size:10px;">Offline Load Simulator (drag to test Collision Guard &amp; effort stats):</span>
+            <div class="row" style="gap:6px; flex:1; max-width:210px;">
+              <input id="simDragSlider" type="range" min="0" max="85" value="0"
+                oninput="document.getElementById('simDragVal').textContent = '+' + this.value + '%'" />
+              <span id="simDragVal" class="mono muted" style="width:36px; text-align:right; font-size:10px;">+0%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SECONDARY PANEL: COMPACT 3D ARM & TREND CHARTS -->
+      <div class="panel">
+        <div class="panel-head">
+          <div class="panel-title-wrap">
+            <div class="panel-title">Visual Preview &amp; Trend Charts</div>
+            <div class="panel-sub">Interactive 3D digital twin and optional live history plots</div>
+          </div>
+          <div class="row" style="gap:4px;">
+            <button id="toggleVisBtn" class="xs" onclick="toggleVisualizerBody()">Hide View</button>
+          </div>
         </div>
 
-        <div id="simDragRow" class="row" style="padding-top:1px;">
-          <span class="muted" style="font-size:10px;">OFFLINE DRAG SIM:</span>
-          <input id="simDragSlider" type="range" min="0" max="85" value="0"
-            oninput="document.getElementById('simDragVal').textContent = '+' + this.value + '%'" />
-          <span id="simDragVal" class="mono muted" style="width:34px; text-align:right; font-size:10px;">+0%</span>
+        <div id="visualizerBody" style="display:flex; flex-direction:column; gap:9px;">
+          <div class="graph-tabs" id="graphTabs">
+            <div class="tab active" onclick="setGraphMode('twin3d', this)">3D Arm</div>
+            <div class="tab" onclick="setGraphMode('workspace', this)">2D Click-IK</div>
+            <div class="tab" onclick="setGraphMode('trajectory', this)">Angle</div>
+            <div class="tab" onclick="setGraphMode('velocity', this)">Speed</div>
+            <div class="tab" onclick="setGraphMode('resistance', this)">Effort</div>
+            <div class="tab" onclick="setGraphMode('multiaxis', this)">All Joints</div>
+          </div>
+
+          <div class="graph-subbar">
+            <div class="row" style="gap:4px;">
+              <span class="muted" style="font-size:10px;">Chart Joint:</span>
+              <button id="gAx-X" class="xs active-state" onclick="setGraphAxis('X')">J1 (X)</button>
+              <button id="gAx-Y" class="xs" onclick="setGraphAxis('Y')">J2 (Y)</button>
+              <button id="gAx-Z" class="xs" onclick="setGraphAxis('Z')">J3 (Z)</button>
+              <button id="gAx-A" class="xs" onclick="setGraphAxis('A')">J4 (A)</button>
+              <button id="gAx-FOLLOW" class="xs active-state" onclick="toggleGraphFollowMotor()" title="Automatically follow selected motor">Auto</button>
+            </div>
+            <div class="row" style="gap:4px;">
+              <span class="muted" style="font-size:10px;">Window:</span>
+              <button id="win-5" class="xs" onclick="setTimeWindow(5)">5s</button>
+              <button id="win-12" class="xs active-state" onclick="setTimeWindow(12)">12s</button>
+              <button id="win-30" class="xs" onclick="setTimeWindow(30)">30s</button>
+            </div>
+          </div>
+
+          <div class="canvas-wrap" id="canvasWrap">
+            <canvas id="telemetryCanvas"></canvas>
+            <div class="cam-presets" id="camPresets">
+              <button class="xs" onclick="setCameraView(-0.62, 0.44)">3D</button>
+              <button class="xs" onclick="setCameraView(0.0, 0.08)">Side</button>
+              <button class="xs" onclick="setCameraView(-1.57, 0.08)">Front</button>
+              <button class="xs" onclick="setCameraView(-0.78, 1.32)">Top</button>
+            </div>
+            <div class="canvas-overlay-hint" id="canvasHint">Drag to rotate 3D view · Dashed = Target, Solid = Live Arm</div>
+          </div>
         </div>
       </div>
 
       <!-- COMPACT SERIAL CONSOLE BAR (EXPANDABLE) -->
       <div class="panel" style="gap:8px; padding:11px 14px;">
         <div class="serial-mini">
-          <span style="color:var(--red); font-weight:700;">LOG</span>
-          <span id="serialMiniLine" class="serial-mini-line">Ready — click Connect USB or use offline 3D Twin</span>
-          <button id="termToggleBtn" class="xs" onclick="toggleTerminalDrawer()">Terminal &darr;</button>
+          <span style="color:var(--red); font-weight:700;">STATUS</span>
+          <span id="serialMiniLine" class="serial-mini-line">Ready — Connect USB to drive your arm or explore in Simulation Mode</span>
+          <button id="termToggleBtn" class="xs" onclick="toggleTerminalDrawer()">Console &darr;</button>
         </div>
 
         <div id="terminalDrawer" style="display:none; flex-direction:column; gap:8px;">
           <div id="console" class="terminal"></div>
           <div class="row">
-            <input id="gcodeInput" type="text" style="flex:1;" placeholder="Send G-code (e.g. M122, M114, G1 X45 F3600)..." />
+            <input id="gcodeInput" type="text" style="flex:1;" placeholder="Send raw G-code (e.g. M114, M122, G1 X45 F3600)..." />
             <button class="sm primary" onclick="sendManualGcode()">Send</button>
             <button class="sm" onclick="document.getElementById('console').innerHTML=''">Clear</button>
           </div>
@@ -947,9 +1177,12 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v2.7';
-    const APP_BUILD_NOTE = 'Smooth 2-key chord sync (18ms chord window + high-speed junction blend)';
+    const APP_VERSION = 'v2.8';
+    const APP_BUILD_NOTE = 'Live Statistics Dashboard, friendlier UI, and fixed telemetry & chart tracking';
     const ARM_GEOM = { z0: 105, L1: 135, L2: 174, j2HomeDeg: 18, j3HomeWorldDeg: 100 };
+
+    const AXIS_COLORS = { X: '#ef4444', Y: '#38bdf8', Z: '#22c55e', A: '#f59e0b', G: '#a855f7' };
+    const AXIS_NAMES  = { X: 'J1 Base', Y: 'J2 Shoulder', Z: 'J3 Elbow', A: 'J4 Wrist', G: 'Gripper' };
 
     const DEFAULT_LIMITS = {
       X: [-165, 165],
@@ -968,17 +1201,17 @@
     ];
 
     const DEFAULT_GEARBOXES = {
-      X: { label: 'J1 BASE',  ratio: 1.0, microsteps: 16, motorSteps: 200, motorNm: 0.40 },
-      Y: { label: 'J2 SHLDR', ratio: 4.0, microsteps: 16, motorSteps: 200, motorNm: 0.45 },
-      Z: { label: 'J3 ELBOW', ratio: 4.0, microsteps: 16, motorSteps: 200, motorNm: 0.40 },
-      A: { label: 'J4 WRIST', ratio: 1.0, microsteps: 16, motorSteps: 200, motorNm: 0.35 }
+      X: { label: 'J1 Base',     ratio: 1.0, microsteps: 16, motorSteps: 200, motorNm: 0.40 },
+      Y: { label: 'J2 Shoulder', ratio: 4.0, microsteps: 16, motorSteps: 200, motorNm: 0.45 },
+      Z: { label: 'J3 Elbow',    ratio: 4.0, microsteps: 16, motorSteps: 200, motorNm: 0.40 },
+      A: { label: 'J4 Wrist',    ratio: 1.0, microsteps: 16, motorSteps: 200, motorNm: 0.35 }
     };
     let gearboxes = JSON.parse(localStorage.getItem('ender_arm_gearboxes_v1') || 'null') || JSON.parse(JSON.stringify(DEFAULT_GEARBOXES));
 
     const DEFAULT_APPS = [
-      { id: 'home-0', name: 'Home Origin (0 deg)', gcode: 'G90\nG1 X0 Y0 Z0 A0 F3600\nM280 P0 S90\nM400' },
-      { id: 'pick-place', name: 'Pick & Place Cycle', gcode: 'G90\nG1 X45 Y42 Z18 A0 F4200\nM280 P0 S135\nM400\nG4 P300\nM280 P0 S40\nG4 P350\nG1 X45 Y5 Z-15 A0 F4200\nG1 X-45 Y5 Z-15 A90 F4200\nG1 X-45 Y42 Z18 A90 F3600\nM400\nM280 P0 S135\nG4 P300\nG1 X0 Y0 Z0 A0 F4200\nM280 P0 S90\nM400' },
-      { id: 'sync-xy', name: 'Multi-Axis Sweep', gcode: 'G90\nG1 X60 Y35 Z-25 A90 F4500\nM400\nG1 X-60 Y-20 Z35 A-90 F4500\nM400\nG1 X0 Y0 Z0 A0 F4500\nM400' }
+      { id: 'home-0', name: 'Home Origin (0°)', gcode: 'G90\nG1 X0 Y0 Z0 A0 F3600\nM280 P0 S90\nM400' },
+      { id: 'pick-place', name: 'Pick & Place Demo', gcode: 'G90\nG1 X45 Y42 Z18 A0 F4200\nM280 P0 S135\nM400\nG4 P300\nM280 P0 S40\nG4 P350\nG1 X45 Y5 Z-15 A0 F4200\nG1 X-45 Y5 Z-15 A90 F4200\nG1 X-45 Y42 Z18 A90 F3600\nM400\nM280 P0 S135\nG4 P300\nG1 X0 Y0 Z0 A0 F4200\nM280 P0 S90\nM400' },
+      { id: 'sync-xy', name: '4-Joint Coordinated Sweep', gcode: 'G90\nG1 X60 Y35 Z-25 A90 F4500\nM400\nG1 X-60 Y-20 Z35 A-90 F4500\nM400\nG1 X0 Y0 Z0 A0 F4500\nM400' }
     ];
 
     let port = null, writer = null, reader = null;
@@ -999,6 +1232,7 @@
     let hwSensorEnabled = false;
     let elbowUp = true;
     let accelProfile = 'balanced';
+    let visualizerOpen = true;
 
     let safetyGuardEnabled = false;
     let safetyTripped = false;
@@ -1016,6 +1250,7 @@
     ];
     let activeWpIdx = -1;
 
+    // Hardware-space commanded positions
     const cmdPos = { X: 0, Y: 0, Z: 0, A: 0 };
     const cmdQueue = [];
     let pendingMotion = null;
@@ -1023,6 +1258,12 @@
     let serialBusySince = 0;
     let currentOkResolver = null;
     let currentLineIsWait = false;
+
+    // Session statistics counters
+    let totalDegMoved = 0;
+    let totalCmdsSent = 0;
+    let lastSerialPingMs = 0;
+    let activeFeedDegSec = 120;
 
     const heldKeys = new Set();
     let padVec = { x: 0, y: 0, active: false };
@@ -1035,22 +1276,26 @@
     let graphPaused = false;
     let hasHardwareStream = false;
     let lastTelemRxMs = 0;
+    let lastTelemTickMs = performance.now();
     let camYaw = -0.62, camPitch = 0.44;
     let isDraggingCanvas = false, dragLastX = 0, dragLastY = 0;
     let hoverCanvasPt = null;
 
+    // Hardware-space trajectory states
     const projTarget = { X: 0, Y: 0, Z: 0, A: 0 };
     const projPos    = { X: 0, Y: 0, Z: 0, A: 0 };
     const projVel    = { X: 0, Y: 0, Z: 0, A: 0 };
     const measPos    = { X: 0, Y: 0, Z: 0, A: 0 };
     const measVel    = { X: 0, Y: 0, Z: 0, A: 0 };
     const hwSG       = { X: 0, Y: 0, Z: 0, A: 0 };
+    const sgValid    = { X: false, Y: false, Z: false, A: false };
     const hwPWM      = { X: 0, Y: 0, Z: 0, A: 0 };
     const sgBaseline = { X: 180, Y: 180, Z: 180, A: 180 };
     const pwmBaseline= { X: 35,  Y: 35,  Z: 35,  A: 35  };
     const peakLoad   = { X: 0, Y: 0, Z: 0, A: 0 };
+    const peakVel    = { X: 0, Y: 0, Z: 0, A: 0 };
 
-    const MAX_BUFFER = 600;
+    const MAX_BUFFER = 650;
     let telemetry = [];
     let tcpTrail = [];
     let apps = JSON.parse(localStorage.getItem('ender_arm_apps_v3') || localStorage.getItem('ender_arm_apps_v2') || 'null') || DEFAULT_APPS;
@@ -1074,8 +1319,19 @@
       localStorage.setItem('ender_arm_joint_cfg', JSON.stringify(cfg));
     }
 
+    // Consistent UI <-> Hardware angle helpers
+    function hwAngle(j, uiVal) { return (j && j.id !== 'G' && j.invert) ? -uiVal : uiVal; }
+    function uiFromHw(ax, hwVal) {
+      const j = JOINTS.find(x => x.id === ax);
+      return (j && j.id !== 'G' && j.invert) ? -hwVal : hwVal;
+    }
+    function hwFromUi(ax, uiVal) {
+      const j = JOINTS.find(x => x.id === ax);
+      return (j && j.id !== 'G' && j.invert) ? -uiVal : uiVal;
+    }
+
     // =========================================================================
-    // WORKSPACE TABS, TERMINAL DRAWER & PRO SPEED CONTROLLER
+    // WORKSPACE TABS, TERMINAL DRAWER & SPEED CONTROLLER
     // =========================================================================
     function switchWorkspaceTab(id, tabEl) {
       document.querySelectorAll('#mainNavTabs .nav-tab').forEach(t => t.classList.remove('active'));
@@ -1085,12 +1341,18 @@
       if (pane) pane.classList.add('active');
     }
 
+    function toggleVisualizerBody() {
+      visualizerOpen = !visualizerOpen;
+      document.getElementById('visualizerBody').style.display = visualizerOpen ? 'flex' : 'none';
+      document.getElementById('toggleVisBtn').textContent = visualizerOpen ? 'Hide View' : 'Show View';
+    }
+
     function toggleTerminalDrawer() {
       const dr = document.getElementById('terminalDrawer');
       const btn = document.getElementById('termToggleBtn');
       const open = dr.style.display === 'none';
       dr.style.display = open ? 'flex' : 'none';
-      btn.textContent = open ? 'Terminal ↑' : 'Terminal ↓';
+      btn.textContent = open ? 'Console ↑' : 'Console ↓';
     }
 
     function onSpeedSlider(val) {
@@ -1119,19 +1381,19 @@
         const b = document.getElementById('acc-' + p);
         if (b) b.classList.toggle('active-state', p === prof);
       });
-      const cfg = { smooth: [400, 2.00], balanced: [900, 4.50], snappy: [1600, 8.00] }[prof];
+      const cfg = { smooth: [400, 2.00, 'Gentle'], balanced: [900, 4.50, 'Normal'], snappy: [1600, 8.00, 'Crisp'] }[prof];
       if (writer && cfg) {
         await enqueueCmd(`M204 P${cfg[0]} T${cfg[0]}`, true);
         await enqueueCmd(`M205 J${cfg[1].toFixed(2)}`, true);
       }
-      log(`MOTION PROFILE: ${prof.toUpperCase()} (Accel ${cfg[0]} °/s²)`);
+      log(`Motion feel set to ${cfg[2]} (${cfg[0]} °/s² accel)`);
     }
 
     function log(msg, cls = 'sys') {
       const mini = document.getElementById('serialMiniLine');
       if (mini) {
         mini.textContent = msg;
-        mini.style.color = cls === 'sys' ? '#e52521' : (cls === 'tx' ? '#f5f5f5' : '#828282');
+        mini.style.color = cls === 'sys' ? '#ff7b78' : (cls === 'tx' ? '#f3f5f8' : '#8b93a6');
       }
       const el = document.getElementById('console');
       if (!el) return;
@@ -1146,7 +1408,7 @@
     function toggleAudioAlerts() {
       audioAlerts = !audioAlerts;
       const btn = document.getElementById('audioBtn');
-      btn.textContent = `Audio: ${audioAlerts ? 'ON' : 'OFF'}`;
+      btn.textContent = `Sound: ${audioAlerts ? 'On' : 'Off'}`;
       btn.classList.toggle('active-state', audioAlerts);
       if (audioAlerts) playTone(880, 0.08);
     }
@@ -1157,9 +1419,9 @@
         if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
         const osc = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
-        osc.type = 'square';
+        osc.type = 'sine';
         osc.frequency.value = freq;
-        gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
         gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
         osc.connect(gain);
         gain.connect(audioCtx.destination);
@@ -1175,7 +1437,7 @@
       ['softLimBtn', 'softLimBtnSetup'].forEach(id => {
         const b = document.getElementById(id);
         if (b) {
-          b.textContent = `Limits: ${softLimitsEnabled ? 'ON' : 'OFF'}`;
+          b.textContent = `Limits: ${softLimitsEnabled ? 'On' : 'Off'}`;
           b.classList.toggle('active-state', softLimitsEnabled);
         }
       });
@@ -1184,11 +1446,9 @@
     function toggleSoftLimits() {
       softLimitsEnabled = !softLimitsEnabled;
       syncSoftLimBtns();
-      if (!softLimitsEnabled) {
-        JOINTS.forEach(j => markLimitHitUI(j.id, ''));
-      }
+      if (!softLimitsEnabled) JOINTS.forEach(j => markLimitHitUI(j.id, ''));
       saveJointCfg();
-      log(`SOFTWARE LIMITS ${softLimitsEnabled ? 'ENABLED' : 'DISABLED (UNLIMITED SPIN)'}`);
+      log(`Software travel limits ${softLimitsEnabled ? 'enabled' : 'disabled (free rotation)'}`);
     }
 
     function resetDefaultLimits() {
@@ -1199,7 +1459,7 @@
       saveJointCfg();
       renderLimitsSetup();
       renderJoints();
-      log('RESET SOFTWARE LIMITS TO DEFAULTS');
+      log('Restored default software travel limits');
     }
 
     function updateJointLimit(id, bound, rawVal) {
@@ -1212,19 +1472,19 @@
       saveJointCfg();
       renderLimitsSetup();
       renderJoints();
-      log(`LIMIT [${id}]: ${j.min}° to ${j.max}°`);
+      log(`${j.name} travel range set to ${j.min}° .. ${j.max}°`);
     }
 
     function setLimitHere(id, bound) {
       const j = JOINTS.find(x => x.id === id);
       if (!j) return;
-      const cur = id === 'G' ? j.val : Math.round(j.invert ? -cmdPos[id] : cmdPos[id]);
+      const cur = id === 'G' ? j.val : Math.round(uiFromHw(id, cmdPos[id]));
       if (bound === 'min') { j.min = cur; if (j.max <= j.min) j.max = j.min + 5; }
       else { j.max = cur; if (j.min >= j.max) j.min = j.max - 5; }
       saveJointCfg();
       renderLimitsSetup();
       renderJoints();
-      log(`TAUGHT ${bound.toUpperCase()} LIMIT [${id}] = ${cur}°`);
+      log(`Set ${j.name} ${bound.toUpperCase()} limit to ${cur}°`);
     }
 
     function clampUiAngle(id, uiDeg) {
@@ -1245,7 +1505,7 @@
         if (now - (lastLimitWarnMs[id] || 0) > 1200) {
           lastLimitWarnMs[id] = now;
           playTone(440, 0.06);
-          log(`SOFT LIMIT HIT [${id}]: ${hitLabel}`);
+          log(`${AXIS_NAMES[id] || id} reached ${hitLabel.toLowerCase()}`);
         }
       }
     }
@@ -1257,16 +1517,16 @@
       JOINTS.forEach(j => {
         const div = document.createElement('div');
         div.className = 'setup-row';
-        const invHtml = j.id === 'G' ? '' : `<label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" ${j.invert ? 'checked' : ''} onchange="toggleInvert('${j.id}', this.checked)" />INV</label>`;
+        const invHtml = j.id === 'G' ? '' : `<label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;" title="Reverse motor direction"><input type="checkbox" ${j.invert ? 'checked' : ''} onchange="toggleInvert('${j.id}', this.checked)" />Reverse Dir</label>`;
         div.innerHTML = `
-          <div class="setup-axis">${j.name}<small>AXIS [${j.id}]</small></div>
+          <div class="setup-axis">${j.name}<small>Axis ${j.id}</small></div>
           <div class="setup-fields">
-            <span>MIN</span>
+            <span>Min°</span>
             <input type="number" value="${j.min}" onchange="updateJointLimit('${j.id}', 'min', this.value)" />
-            <button class="xs" onclick="setLimitHere('${j.id}', 'min')">Set Here</button>
-            <span>MAX</span>
+            <button class="xs" onclick="setLimitHere('${j.id}', 'min')">Use Current</button>
+            <span>Max°</span>
             <input type="number" value="${j.max}" onchange="updateJointLimit('${j.id}', 'max', this.value)" />
-            <button class="xs" onclick="setLimitHere('${j.id}', 'max')">Set Here</button>
+            <button class="xs" onclick="setLimitHere('${j.id}', 'max')">Use Current</button>
             <span class="spacer"></span>
             ${invHtml}
           </div>
@@ -1283,6 +1543,11 @@
       return (g.motorSteps * g.microsteps * g.ratio) / 360.0;
     }
 
+    function calcEffTorqueNm(ax) {
+      const g = gearboxes[ax];
+      return g.motorNm * g.ratio * (g.ratio > 1 ? 0.85 : 1.0);
+    }
+
     function saveGearboxes() {
       localStorage.setItem('ender_arm_gearboxes_v1', JSON.stringify(gearboxes));
     }
@@ -1294,25 +1559,26 @@
       ['X', 'Y', 'Z', 'A'].forEach(ax => {
         const g = gearboxes[ax];
         const spd = calcStepsPerDeg(ax);
-        const effTorque = (g.motorNm * g.ratio * (g.ratio > 1 ? 0.85 : 1.0)).toFixed(2);
+        const effTorque = calcEffTorqueNm(ax).toFixed(2);
         const div = document.createElement('div');
         div.className = 'setup-row';
         div.innerHTML = `
-          <div class="setup-axis">${g.label}<small>AXIS [${ax}]</small></div>
+          <div class="setup-axis">${AXIS_NAMES[ax]}<small>Axis ${ax}</small></div>
           <div class="setup-fields">
-            <span>RATIO</span>
+            <span>Ratio</span>
             <input type="number" step="0.1" min="0.25" max="100" value="${g.ratio}" onchange="updateGearRatio('${ax}', this.value)" />
-            <select onchange="updateGearMicro('${ax}', this.value)">
-              ${[8, 16, 32, 64].map(m => `<option value="${m}" ${g.microsteps === m ? 'selected' : ''}>1/${m}</option>`).join('')}
+            <span>: 1</span>
+            <select onchange="updateGearMicro('${ax}', this.value)" title="Driver microstepping">
+              ${[8, 16, 32, 64].map(m => `<option value="${m}" ${g.microsteps === m ? 'selected' : ''}>1/${m} step</option>`).join('')}
             </select>
             <span class="spacer"></span>
-            <strong>${spd.toFixed(2)}</strong> stp/°
-            <strong class="red">${effTorque}</strong> N·m
+            <strong>${spd.toFixed(2)}</strong> steps/° · <strong class="red">${effTorque} N·m</strong>
           </div>
         `;
         c.appendChild(div);
       });
       renderJoints();
+      renderJointStatsSkeleton();
     }
 
     function updateGearRatio(ax, val) {
@@ -1337,17 +1603,17 @@
     }
 
     function openToothCalcPrompt() {
-      const ax = prompt('Axis to calculate (X, Y, Z, or A):', selectedMotor);
+      const ax = prompt('Which axis to calculate? (X, Y, Z, or A):', selectedMotor);
       if (!ax) return;
       const key = ax.trim().toUpperCase();
       if (!gearboxes[key]) return;
-      const drive = Number(prompt(`Drive / Sun teeth on ${key}:`, '12'));
-      const driven = Number(prompt(`Driven / Ring+Sun teeth on ${key}:`, '48'));
+      const drive = Number(prompt(`Motor / Sun gear teeth on ${key}:`, '12'));
+      const driven = Number(prompt(`Output / Driven gear teeth on ${key}:`, '48'));
       if (drive > 0 && driven > 0) {
         gearboxes[key].ratio = Number((driven / drive).toFixed(3));
         saveGearboxes();
         renderGearboxes();
-        log(`GEAR CALC [${key}]: ${gearboxes[key].ratio}:1`);
+        log(`${AXIS_NAMES[key]} ratio set to ${gearboxes[key].ratio}:1`);
       }
     }
 
@@ -1355,16 +1621,16 @@
       const cmd = `M92 X${calcStepsPerDeg('X').toFixed(3)} Y${calcStepsPerDeg('Y').toFixed(3)} Z${calcStepsPerDeg('Z').toFixed(3)} A${calcStepsPerDeg('A').toFixed(3)}`;
       await enqueueCmd(cmd, false);
       if (saveEeprom) await enqueueCmd('M500', false);
-      log(`APPLIED RATIOS: X=${gearboxes.X.ratio}:1 Y=${gearboxes.Y.ratio}:1 Z=${gearboxes.Z.ratio}:1 A=${gearboxes.A.ratio}:1`);
+      log(`Synced gear ratios: J1=${gearboxes.X.ratio}:1, J2=${gearboxes.Y.ratio}:1, J3=${gearboxes.Z.ratio}:1, J4=${gearboxes.A.ratio}:1`);
     }
 
     // =========================================================================
-    // 3D FORWARD & INVERSE KINEMATICS + PATTERNS
+    // 3D FORWARD & INVERSE KINEMATICS (UI-ANGLE CONSISTENT)
     // =========================================================================
-    function fk3D(j1Deg, j2Deg, j3Deg) {
-      const yaw = (j1Deg * Math.PI) / 180;
-      const th1 = ((ARM_GEOM.j2HomeDeg + j2Deg) * Math.PI) / 180;
-      const th2 = ((ARM_GEOM.j3HomeWorldDeg + j2Deg + j3Deg) * Math.PI) / 180;
+    function fk3D(j1UiDeg, j2UiDeg, j3UiDeg) {
+      const yaw = (j1UiDeg * Math.PI) / 180;
+      const th1 = ((ARM_GEOM.j2HomeDeg + j2UiDeg) * Math.PI) / 180;
+      const th2 = ((ARM_GEOM.j3HomeWorldDeg + j2UiDeg + j3UiDeg) * Math.PI) / 180;
       const elbR = ARM_GEOM.L1 * Math.sin(th1);
       const elbZ = ARM_GEOM.z0 + ARM_GEOM.L1 * Math.cos(th1);
       const tipR = elbR + ARM_GEOM.L2 * Math.sin(th2);
@@ -1407,19 +1673,21 @@
       const limX = softLimitsEnabled ? Math.max(jX.min, Math.min(jX.max, j1Deg)) : j1Deg;
       const limY = softLimitsEnabled ? Math.max(jY.min, Math.min(jY.max, j2Deg)) : j2Deg;
       const limZ = softLimitsEnabled ? Math.max(jZ.min, Math.min(jZ.max, j3Deg)) : j3Deg;
-      return { valid: !clamped && limX === j1Deg && limY === j2Deg && limZ === j3Deg, X: limX, Y: limY, Z: limZ };
+      const valid = !clamped && Math.abs(limX - j1Deg) < 0.01 && Math.abs(limY - j2Deg) < 0.01 && Math.abs(limZ - j3Deg) < 0.01;
+      return { valid, X: limX, Y: limY, Z: limZ };
     }
 
     function updateHUDFromFK() {
-      const fk = fk3D(projPos.X, projPos.Y, projPos.Z);
+      const fk = fk3D(uiFromHw('X', measPos.X), uiFromHw('Y', measPos.Y), uiFromHw('Z', measPos.Z));
       document.getElementById('hudTcpX').textContent = `${fk.tip.x.toFixed(1)} mm`;
       document.getElementById('hudTcpY').textContent = `${fk.tip.y.toFixed(1)} mm`;
       document.getElementById('hudTcpZ').textContent = `${fk.tip.z.toFixed(1)} mm`;
       document.getElementById('hudReach').textContent = `${fk.tip.r.toFixed(1)} mm`;
+      return fk;
     }
 
     function syncIKFromCurrentFK() {
-      const fk = fk3D(cmdPos.X, cmdPos.Y, cmdPos.Z);
+      const fk = fk3D(uiFromHw('X', cmdPos.X), uiFromHw('Y', cmdPos.Y), uiFromHw('Z', cmdPos.Z));
       const rx = Math.round(fk.tip.x), ry = Math.round(fk.tip.y), rz = Math.round(fk.tip.z);
       document.getElementById('ikX').value = rx;
       document.getElementById('ikY').value = ry;
@@ -1432,7 +1700,7 @@
     function toggleElbowConfig() {
       elbowUp = !elbowUp;
       const btn = document.getElementById('ikElbowBtn');
-      btn.textContent = `Elbow: ${elbowUp ? 'UP' : 'DOWN'}`;
+      btn.textContent = `Elbow: ${elbowUp ? 'Up' : 'Down'}`;
       btn.classList.toggle('active-state', elbowUp);
       solveAndApplyIK();
     }
@@ -1453,8 +1721,8 @@
 
       const sol = solveIK3D(tx, ty, tz, elbowUp);
       const badge = document.getElementById('ikStatusBadge');
-      badge.textContent = sol.valid ? 'IK: VALID' : 'IK: CLAMPED';
-      badge.style.color = sol.valid ? '#828282' : '#e52521';
+      badge.textContent = sol.valid ? 'Reachable' : 'Limit Clamped';
+      badge.className = 'status-tag ' + (sol.valid ? 'good' : 'warn');
 
       const move = {};
       ['X', 'Y', 'Z'].forEach(ax => {
@@ -1492,37 +1760,42 @@
       const lines = ['G90'];
       pts.forEach(([px, py, pz]) => {
         const sol = solveIK3D(px, py, pz, elbowUp);
-        lines.push(`G1 X${sol.X.toFixed(1)} Y${sol.Y.toFixed(1)} Z${sol.Z.toFixed(1)} F${feed}`);
+        const hx = hwFromUi('X', sol.X), hy = hwFromUi('Y', sol.Y), hz = hwFromUi('Z', sol.Z);
+        lines.push(`G1 X${hx.toFixed(1)} Y${hy.toFixed(1)} Z${hz.toFixed(1)} F${feed}`);
       });
       lines.push('M400');
 
       document.getElementById('appName').value = `Pattern: ${shape.toUpperCase()} (${R}mm)`;
       document.getElementById('appSteps').value = lines.join('\n');
       tcpTrail = [];
-      log(`PATTERN: ${shape.toUpperCase()} (${pts.length} pts)`);
+      log(`Running ${shape} path (${pts.length} points)`);
       routineAbort = false;
       document.getElementById('routineStatusRow').style.display = 'flex';
       for (let i = 0; i < lines.length; i++) {
         if (routineAbort) break;
-        document.getElementById('routineStatusTxt').textContent = `PATTERN ${shape.toUpperCase()} [${i + 1}/${lines.length}]`;
+        document.getElementById('routineStatusTxt').textContent = `Path ${shape.toUpperCase()} [${i + 1}/${lines.length}]`;
         if (writer) await sendAndWait(lines[i]);
         else { interceptProjectedGcode(lines[i]); await new Promise(r => setTimeout(r, 170)); }
       }
       document.getElementById('routineStatusRow').style.display = 'none';
     }
 
-    function applyPosePreset(xDeg, yDeg, zDeg, aDeg, gDeg) {
-      const vals = { X: xDeg, Y: yDeg, Z: zDeg, A: aDeg, G: gDeg };
+    function applyPosePreset(xUiDeg, yUiDeg, zUiDeg, aUiDeg, gDeg) {
+      const vals = { X: xUiDeg, Y: yUiDeg, Z: zUiDeg, A: aUiDeg, G: gDeg };
       const move = {};
       JOINTS.forEach(j => {
         if (vals[j.id] !== undefined) {
-          j.val = vals[j.id];
-          if (j.id !== 'G') { if (!j.enabled) j.enabled = true; move[j.id] = hwAngle(j, j.val); }
+          const clamped = clampUiAngle(j.id, vals[j.id]);
+          j.val = clamped.val;
+          if (j.id !== 'G') {
+            if (!j.enabled) j.enabled = true;
+            move[j.id] = hwAngle(j, j.val);
+          }
         }
       });
       renderJoints();
       scheduleMotion(move, getFeedrate());
-      if (writer && gDeg !== undefined) enqueueCmd(`M280 P0 S${gDeg}`);
+      if (writer && gDeg !== undefined) enqueueCmd(`M280 P0 S${JOINTS.find(x => x.id === 'G').val}`);
       syncIKFromCurrentFK();
     }
 
@@ -1535,11 +1808,11 @@
       const btn = document.getElementById('guardToggleBtn');
       const bar = document.getElementById('guardBar');
       const txt = document.getElementById('guardStateTxt');
-      btn.textContent = `Cobot Guard: ${safetyGuardEnabled ? 'ARMED' : 'OFF'}`;
+      btn.textContent = `Collision Guard: ${safetyGuardEnabled ? 'Armed' : 'Off'}`;
       btn.classList.toggle('active-state', safetyGuardEnabled);
       bar.classList.remove('tripped');
-      txt.textContent = safetyGuardEnabled ? 'MONITORING' : 'STANDBY';
-      txt.style.color = safetyGuardEnabled ? '#f5f5f5' : '#828282';
+      txt.textContent = safetyGuardEnabled ? 'Monitoring' : 'Standby';
+      txt.className = 'status-tag' + (safetyGuardEnabled ? ' good' : '');
     }
 
     function triggerSafetyTrip(axis, excessPct) {
@@ -1549,24 +1822,24 @@
       quickStop();
       document.getElementById('guardBar').classList.add('tripped');
       const txt = document.getElementById('guardStateTxt');
-      txt.textContent = `TRIPPED [${axis} +${Math.round(excessPct)}%]`;
-      txt.style.color = '#e52521';
-      log(`COBOT GUARD TRIPPED ON ${axis} (+${excessPct.toFixed(0)}%)`);
+      txt.textContent = `Tripped on ${AXIS_NAMES[axis]} (+${Math.round(excessPct)}%)`;
+      txt.className = 'status-tag bad';
+      log(`Collision Guard stopped arm — high resistance on ${AXIS_NAMES[axis]} (+${excessPct.toFixed(0)}%)`);
     }
 
     function toggleLiveRecording() {
       const btn = document.getElementById('recLiveBtn');
       if (!isRecordingMotion) {
         isRecordingMotion = true; recordedFrames = []; lastRecSnap = '';
-        btn.textContent = 'Stop Rec'; btn.classList.add('accent');
-        log('RECORDING MOTION...');
+        btn.textContent = 'Stop Recording'; btn.classList.add('accent');
+        log('Recording live movements...');
       } else {
         isRecordingMotion = false;
-        btn.textContent = 'Rec Motion'; btn.classList.remove('accent');
+        btn.textContent = 'Record Live'; btn.classList.remove('accent');
         if (recordedFrames.length > 0) {
-          apps.unshift({ id: 'rec-' + Date.now(), name: `Recorded (${recordedFrames.length} steps)`, gcode: ['G90', ...recordedFrames, 'M400'].join('\n') });
+          apps.unshift({ id: 'rec-' + Date.now(), name: `Recorded Motion (${recordedFrames.length} steps)`, gcode: ['G90', ...recordedFrames, 'M400'].join('\n') });
           persistApps();
-          log(`SAVED RECORDING (${recordedFrames.length} steps)`);
+          log(`Saved recording (${recordedFrames.length} steps) to Routines`);
         }
       }
     }
@@ -1574,10 +1847,18 @@
     function persistWaypoints() { localStorage.setItem('ender_arm_waypoints', JSON.stringify(teachWaypoints)); renderWaypoints(); }
     function captureTeachWaypoint() {
       const g = JOINTS.find(j => j.id === 'G');
-      teachWaypoints.push({ X: Math.round(cmdPos.X), Y: Math.round(cmdPos.Y), Z: Math.round(cmdPos.Z), A: Math.round(cmdPos.A), G: g ? g.val : 90 });
+      // Store consistent UI joint angles so invert settings never double-flip
+      const wp = {
+        X: Math.round(uiFromHw('X', cmdPos.X)),
+        Y: Math.round(uiFromHw('Y', cmdPos.Y)),
+        Z: Math.round(uiFromHw('Z', cmdPos.Z)),
+        A: Math.round(uiFromHw('A', cmdPos.A)),
+        G: g ? g.val : 90
+      };
+      teachWaypoints.push(wp);
       persistWaypoints();
       playTone(1040, 0.05);
-      log(`CAPTURED POSE #${teachWaypoints.length}: X${Math.round(cmdPos.X)} Y${Math.round(cmdPos.Y)} Z${Math.round(cmdPos.Z)}`);
+      log(`Saved Pose #${teachWaypoints.length}: J1=${wp.X}° J2=${wp.Y}° J3=${wp.Z}° J4=${wp.A}°`);
     }
     function jumpToWaypoint(idx) {
       const wp = teachWaypoints[idx]; if (!wp) return;
@@ -1589,9 +1870,11 @@
     function promoteStripToEditor() {
       if (!teachWaypoints.length) return;
       const lines = ['G90'], feed = getFeedrate();
-      teachWaypoints.forEach(wp => { lines.push(`G1 X${wp.X} Y${wp.Y} Z${wp.Z} A${wp.A} F${feed}`, `M280 P0 S${wp.G}`, 'M400'); });
+      teachWaypoints.forEach(wp => {
+        lines.push(`G1 X${hwFromUi('X', wp.X)} Y${hwFromUi('Y', wp.Y)} Z${hwFromUi('Z', wp.Z)} A${hwFromUi('A', wp.A)} F${feed}`, `M280 P0 S${wp.G}`, 'M400');
+      });
       document.getElementById('appSteps').value = lines.join('\n');
-      if (!document.getElementById('appName').value) document.getElementById('appName').value = `Teach (${teachWaypoints.length} pts)`;
+      if (!document.getElementById('appName').value) document.getElementById('appName').value = `Taught Sequence (${teachWaypoints.length} poses)`;
     }
     async function playTeachWaypoints(loop = false) {
       if (!teachWaypoints.length) return;
@@ -1602,12 +1885,11 @@
           if (routineAbort) break;
           activeWpIdx = i; renderWaypoints();
           const wp = teachWaypoints[i];
-          document.getElementById('routineStatusTxt').textContent = `WAYPOINT ${i + 1}/${teachWaypoints.length}`;
-          const gcode = `G1 X${wp.X} Y${wp.Y} Z${wp.Z} A${wp.A} F${getFeedrate()}`;
-          cmdPos.X = wp.X; cmdPos.Y = wp.Y; cmdPos.Z = wp.Z; cmdPos.A = wp.A;
-          syncSlidersFromCmdPos();
+          document.getElementById('routineStatusTxt').textContent = `Pose ${i + 1} of ${teachWaypoints.length}`;
+          const hx = hwFromUi('X', wp.X), hy = hwFromUi('Y', wp.Y), hz = hwFromUi('Z', wp.Z), ha = hwFromUi('A', wp.A);
+          const gcode = `G1 X${hx} Y${hy} Z${hz} A${ha} F${getFeedrate()}`;
           if (writer) { await sendAndWait(gcode); await sendAndWait(`M280 P0 S${wp.G}`); await sendAndWait('M400'); }
-          else { interceptProjectedGcode(gcode); await new Promise(r => setTimeout(r, 600)); }
+          else { interceptProjectedGcode(gcode); interceptProjectedGcode(`M280 P0 S${wp.G}`); await new Promise(r => setTimeout(r, 600)); }
         }
       } while (loop && !routineAbort);
       activeWpIdx = -1; renderWaypoints();
@@ -1616,12 +1898,12 @@
     function renderWaypoints() {
       const strip = document.getElementById('waypointStrip'); if (!strip) return;
       strip.innerHTML = '';
-      if (!teachWaypoints.length) { strip.innerHTML = '<span class="muted" style="font-size:10px;">Press [T] or + Capture to add waypoints.</span>'; return; }
+      if (!teachWaypoints.length) { strip.innerHTML = '<span class="muted">No poses yet — press [T] or "+ Save Pose" to capture arm positions.</span>'; return; }
       teachWaypoints.forEach((wp, i) => {
         const chip = document.createElement('div');
         chip.className = 'wp-chip' + (i === activeWpIdx ? ' active-wp' : '');
         chip.onclick = () => jumpToWaypoint(i);
-        chip.innerHTML = `<span>#${i + 1} [${wp.X},${wp.Y},${wp.Z}]</span><span class="wp-del" onclick="removeWaypoint(${i}, event)">&times;</span>`;
+        chip.innerHTML = `<span>#${i + 1} (${wp.X}°, ${wp.Y}°, ${wp.Z}°)</span><span class="wp-del" onclick="removeWaypoint(${i}, event)">&times;</span>`;
         strip.appendChild(chip);
       });
     }
@@ -1631,7 +1913,12 @@
     // =========================================================================
     function setGraphAxis(ax) {
       graphAxis = ax;
-      ['X', 'Y', 'Z', 'A'].forEach(k => document.getElementById('gAx-' + k).classList.toggle('active-state', k === ax));
+      ['X', 'Y', 'Z', 'A'].forEach(k => {
+        const b = document.getElementById('gAx-' + k);
+        if (b) b.classList.toggle('active-state', k === ax);
+        const row = document.getElementById('jstat-row-' + k);
+        if (row) row.classList.toggle('selected', k === ax);
+      });
     }
     function toggleGraphFollowMotor() {
       graphFollowMotor = !graphFollowMotor;
@@ -1647,7 +1934,7 @@
     function toggleMultiSelectMode() {
       multiSelectMode = !multiSelectMode;
       const btn = document.getElementById('multiSelBtn');
-      btn.textContent = `Multi: ${multiSelectMode ? 'ON' : 'OFF'}`;
+      btn.textContent = `Multi-Joint: ${multiSelectMode ? 'On' : 'Off'}`;
       btn.classList.toggle('active-state', multiSelectMode);
       if (!multiSelectMode && selectedMotors.size > 1) { selectedMotors = new Set([selectedMotor]); syncMotorTabsUI(); }
     }
@@ -1666,29 +1953,31 @@
     function toggleLiveFollow() {
       liveFollow = !liveFollow;
       const btn = document.getElementById('liveBtn');
-      btn.textContent = `Live: ${liveFollow ? 'ON' : 'OFF'}`;
+      btn.textContent = `Live: ${liveFollow ? 'On' : 'Off'}`;
       btn.classList.toggle('active-state', liveFollow);
     }
     function toggleKeyboardMode() {
       keyboardMode = !keyboardMode;
       if (!keyboardMode) clearAllHeldKeys();
       const b = document.getElementById('kbdTopBtn');
-      if (b) { b.textContent = `Keys: ${keyboardMode ? 'ON' : 'OFF'}`; b.classList.toggle('active-state', keyboardMode); }
+      if (b) { b.textContent = `Keys: ${keyboardMode ? 'On' : 'Off'}`; b.classList.toggle('active-state', keyboardMode); }
     }
 
     function getSpeedDegSec() { return Number(document.getElementById('speedInput').value || 120); }
     function getFeedrate() { return Math.round(getSpeedDegSec() * 60); }
-    function hwAngle(j, val) { return (j.id !== 'G' && j.invert) ? -val : val; }
 
     function calibrateBaseline() {
       ['X', 'Y', 'Z', 'A'].forEach(ax => {
-        sgBaseline[ax] = hwSG[ax] > 20 ? hwSG[ax] : 160;
+        sgBaseline[ax] = (sgValid[ax] && hwSG[ax] > 20) ? hwSG[ax] : 180;
         if (hwPWM[ax] > 5) pwmBaseline[ax] = hwPWM[ax];
         peakLoad[ax] = 0;
       });
       safetyTripped = false;
       document.getElementById('guardBar').classList.remove('tripped');
-      log('BASELINE CALIBRATED');
+      const txt = document.getElementById('guardStateTxt');
+      txt.textContent = safetyGuardEnabled ? 'Monitoring' : 'Standby';
+      txt.className = 'status-tag' + (safetyGuardEnabled ? ' good' : '');
+      log('Calibrated normal motor effort baseline');
     }
 
     let simRelative = false;
@@ -1698,9 +1987,10 @@
       if (up.startsWith('G90')) { simRelative = false; return; }
       if (up.startsWith('G92')) {
         ['X', 'Y', 'Z', 'A'].forEach(ax => {
-          const m = up.match(new RegExp(ax + '(-?\\d+\\.?\\d*)'));
-          if (m) { const v = Number(m[1]); projTarget[ax] = v; projPos[ax] = v; if (!hasHardwareStream) measPos[ax] = v; }
+          const m = up.match(new RegExp('\\b' + ax + '(-?\\d+\\.?\\d*)'));
+          if (m) { const v = Number(m[1]); cmdPos[ax] = v; projTarget[ax] = v; projPos[ax] = v; if (!hasHardwareStream) measPos[ax] = v; }
         });
+        syncSlidersFromCmdPos();
         return;
       }
       if (up.startsWith('M410')) {
@@ -1713,29 +2003,55 @@
         return;
       }
       if (up.startsWith('G0') || up.startsWith('G1')) {
+        const mf = up.match(/\bF(\d+\.?\d*)/);
+        if (mf) activeFeedDegSec = Math.max(5, Number(mf[1]) / 60);
         ['X', 'Y', 'Z', 'A'].forEach(ax => {
-          const m = up.match(new RegExp(ax + '(-?\\d+\\.?\\d*)'));
+          const m = up.match(new RegExp('\\b' + ax + '(-?\\d+\\.?\\d*)'));
           if (m) { const v = Number(m[1]); projTarget[ax] = simRelative ? (projTarget[ax] + v) : v; cmdPos[ax] = projTarget[ax]; }
         });
         syncSlidersFromCmdPos();
       }
     }
 
+    function setHardwareStreamActive(active) {
+      if (hasHardwareStream === active) return;
+      hasHardwareStream = active;
+      const pill = document.getElementById('telemPill');
+      const txt  = document.getElementById('telemText');
+      if (active) {
+        pill.classList.add('online');
+        txt.textContent = 'Live Board Sensors';
+        document.getElementById('simDragRow').style.display = 'none';
+      } else {
+        pill.classList.remove('online');
+        txt.textContent = 'Physics Model';
+        if (!writer) document.getElementById('simDragRow').style.display = 'flex';
+      }
+    }
+
     function parseHardwareTelem(line) {
       const now = performance.now();
-      const dt = lastTelemRxMs > 0 ? Math.max(0.05, Math.min(0.6, (now - lastTelemRxMs) / 1000)) : 0.15;
+      const dt = lastTelemRxMs > 0 ? Math.max(0.04, Math.min(0.6, (now - lastTelemRxMs) / 1000)) : 0.15;
       lastTelemRxMs = now;
-      if (!hasHardwareStream) {
-        hasHardwareStream = true;
-        document.getElementById('telemPill').classList.add('online');
-        document.getElementById('telemText').textContent = 'LIVE TMC2209';
-        document.getElementById('simDragRow').style.display = 'none';
-      }
+      setHardwareStreamActive(true);
+
       ['X', 'Y', 'Z', 'A'].forEach(ax => {
         const mp = line.match(new RegExp('\\b' + ax + ':(-?\\d+\\.?\\d*)'));
-        if (mp) { const newP = Number(mp[1]); measVel[ax] = measVel[ax] * 0.35 + (Math.abs(newP - measPos[ax]) / dt) * 0.65; measPos[ax] = newP; }
+        if (mp) {
+          const newP = Number(mp[1]);
+          const instVel = Math.abs(newP - measPos[ax]) / dt;
+          measVel[ax] = measVel[ax] * 0.3 + instVel * 0.7;
+          measPos[ax] = newP;
+        }
         const ms = line.match(new RegExp('SG' + ax + ':(\\d+)'));
-        if (ms) { const sg = Number(ms[1]); hwSG[ax] = sg; if (measVel[ax] > 8 && sg > sgBaseline[ax]) sgBaseline[ax] = sgBaseline[ax] * 0.85 + sg * 0.15; }
+        if (ms) {
+          const sg = Number(ms[1]);
+          hwSG[ax] = sg;
+          if (sg > 0) {
+            sgValid[ax] = true;
+            if (measVel[ax] > 8 && sg > sgBaseline[ax]) sgBaseline[ax] = sgBaseline[ax] * 0.85 + sg * 0.15;
+          }
+        }
         const mw = line.match(new RegExp('PW' + ax + ':(\\d+)'));
         if (mw) hwPWM[ax] = Number(mw[1]);
       });
@@ -1762,7 +2078,8 @@
       if (!clean) return Promise.resolve();
       clean = clampGcodeLineIfNeeded(clean);
       interceptProjectedGcode(clean);
-      if (!writer) { if (!silent) log('SIM: ' + clean); return Promise.resolve(); }
+      totalCmdsSent++;
+      if (!writer) { if (!silent) log('Sim: ' + clean); return Promise.resolve(); }
       return new Promise(resolve => { cmdQueue.push({ line: clean, silent, resolve }); pumpSerial(); });
     }
 
@@ -1770,8 +2087,9 @@
       if (safetyTripped) {
         safetyTripped = false;
         document.getElementById('guardBar').classList.remove('tripped');
-        document.getElementById('guardStateTxt').textContent = 'MONITORING';
-        document.getElementById('guardStateTxt').style.color = '#f5f5f5';
+        const gt = document.getElementById('guardStateTxt');
+        gt.textContent = safetyGuardEnabled ? 'Monitoring' : 'Standby';
+        gt.className = 'status-tag' + (safetyGuardEnabled ? ' good' : '');
       }
       const parts = [];
       ['X', 'Y', 'Z', 'A'].forEach(ax => {
@@ -1789,8 +2107,11 @@
         }
       });
       if (!parts.length) return;
-      const gcode = `G1 ${parts.join(' ')} F${Math.max(60, Math.round(feedrate))}`;
+      const safeFeed = Math.max(60, Math.round(feedrate));
+      activeFeedDegSec = Math.max(5, safeFeed / 60);
+      const gcode = `G1 ${parts.join(' ')} F${safeFeed}`;
       if (isRecordingMotion && gcode !== lastRecSnap) { recordedFrames.push(gcode); lastRecSnap = gcode; }
+      totalCmdsSent++;
       if (!writer) return;
       pendingMotion = gcode;
       pumpSerial();
@@ -1813,13 +2134,18 @@
           let item;
           if (cmdQueue.length > 0) item = cmdQueue.shift();
           else { const m = pendingMotion; pendingMotion = null; item = { line: m, silent: false, resolve: null, timeoutMs: 750 }; }
-          serialBusySince = performance.now();
+          const tSend = performance.now();
+          serialBusySince = tSend;
           currentLineIsWait = (item.timeoutMs || 750) > 2000;
           if (!item.silent) log('>> ' + item.line, 'tx');
           await sendOneLineWaitOk(item.line, item.timeoutMs || 750);
+          const rtt = performance.now() - tSend;
+          if (!currentLineIsWait && rtt < 500) {
+            lastSerialPingMs = lastSerialPingMs > 0 ? (lastSerialPingMs * 0.7 + rtt * 0.3) : rtt;
+          }
           if (item.resolve) item.resolve();
         }
-      } catch (err) { log('SERIAL ERR: ' + err.message); }
+      } catch (err) { log('Serial error: ' + err.message); }
       finally {
         serialBusy = false; serialBusySince = 0; currentLineIsWait = false;
         if (heldKeys.size > 0 || padVec.active || gpVec.active || holdSpinDir !== 0) {
@@ -1846,6 +2172,7 @@
       if (!clean) return Promise.resolve();
       clean = clampGcodeLineIfNeeded(clean);
       interceptProjectedGcode(clean);
+      totalCmdsSent++;
       if (!writer) return Promise.resolve();
       return new Promise(resolve => { cmdQueue.push({ line: clean, silent: false, resolve, timeoutMs }); pumpSerial(); });
     }
@@ -1853,16 +2180,16 @@
     async function toggleHwSensor() {
       hwSensorEnabled = !hwSensorEnabled;
       const btn = document.getElementById('hwSensorBtn');
-      btn.textContent = `HW Sensor: ${hwSensorEnabled ? 'ON' : 'OFF'}`;
+      btn.textContent = `Board Sensors: ${hwSensorEnabled ? 'On' : 'Off'}`;
       btn.classList.toggle('active-state', hwSensorEnabled);
       if (writer) {
         if (hwSensorEnabled) await enqueueCmd('M122 P150 Q', true);
         else {
           await enqueueCmd('M122 S0', true);
-          hasHardwareStream = false;
-          document.getElementById('telemPill').classList.remove('online');
-          document.getElementById('telemText').textContent = 'MODELLED';
+          setHardwareStreamActive(false);
         }
+      } else {
+        log(hwSensorEnabled ? 'Board sensors will start streaming once USB is connected' : 'Using physics model telemetry');
       }
     }
 
@@ -1870,7 +2197,7 @@
       ['X', 'Y', 'Z', 'A'].forEach(ax => {
         const j = JOINTS.find(it => it.id === ax);
         if (!j) return;
-        const uiVal = Math.round(j.invert ? -cmdPos[ax] : cmdPos[ax]);
+        const uiVal = Math.round(uiFromHw(ax, cmdPos[ax]));
         j.val = uiVal;
         const sl = document.getElementById(`slider-${ax}`);
         const vl = document.getElementById(`val-${ax}`);
@@ -1888,6 +2215,7 @@
       });
       scheduleMotion(move, getFeedrate());
       syncSlidersFromCmdPos();
+      syncIKFromCurrentFK();
     }
 
     function startHoldSpin(dir, btn) { holdSpinDir = dir; if (btn) btn.classList.add('holding'); stepJogLoop(); }
@@ -1895,37 +2223,58 @@
 
     async function toggleSweep() {
       const btn = document.getElementById('sweepBtn');
-      if (sweepRunning) { sweepRunning = false; btn.textContent = 'Sweep ±90°'; btn.classList.remove('active'); return; }
+      if (sweepRunning) { sweepRunning = false; btn.textContent = 'Test Sweep ±45°'; btn.classList.remove('active'); return; }
       sweepRunning = true; btn.textContent = 'Stop Sweep'; btn.classList.add('active');
+      const originUi = {};
+      Array.from(selectedMotors).forEach(ax => { originUi[ax] = uiFromHw(ax, cmdPos[ax]); });
+
+      const driveOffset = offsetDeg => {
+        const move = {};
+        Object.keys(originUi).forEach(ax => {
+          const j = JOINTS.find(x => x.id === ax);
+          if (j && !j.enabled) toggleAxisEnabled(ax, true);
+          move[ax] = hwFromUi(ax, originUi[ax] + offsetDeg);
+        });
+        scheduleMotion(move, getFeedrate());
+        syncSlidersFromCmdPos();
+        syncIKFromCurrentFK();
+      };
+
       while (sweepRunning) {
-        quickSpin(90);
-        const waitMs = Math.max(280, (90 / getSpeedDegSec()) * 1000 + 180);
+        driveOffset(45);
+        const waitMs = Math.max(320, (90 / getSpeedDegSec()) * 1000 + 200);
         await new Promise(r => setTimeout(r, waitMs));
         if (!sweepRunning) break;
-        quickSpin(-90);
+        driveOffset(-45);
         await new Promise(r => setTimeout(r, waitMs));
       }
-      sweepRunning = false; btn.textContent = 'Sweep ±90°'; btn.classList.remove('active');
+      driveOffset(0);
+      sweepRunning = false; btn.textContent = 'Test Sweep ±45°'; btn.classList.remove('active');
     }
 
     async function quickStop() {
       sweepRunning = false; routineAbort = true; holdSpinDir = 0;
       clearAllHeldKeys(); flushSerialQueue();
-      ['X', 'Y', 'Z', 'A'].forEach(ax => { projTarget[ax] = projPos[ax]; cmdPos[ax] = projPos[ax]; });
+      const curPos = hasHardwareStream ? measPos : projPos;
+      ['X', 'Y', 'Z', 'A'].forEach(ax => { projTarget[ax] = curPos[ax]; projPos[ax] = curPos[ax]; cmdPos[ax] = curPos[ax]; });
       syncSlidersFromCmdPos();
       if (writer) { await enqueueCmd('M410', false); await enqueueCmd('M114', true); }
-      log('STOPPED');
+      log('Motion stopped');
     }
 
     async function softReset() {
       sweepRunning = false; routineAbort = true; safetyTripped = false; holdSpinDir = 0;
       clearAllHeldKeys(); flushSerialQueue();
-      document.getElementById('sweepBtn').textContent = 'Sweep ±90°';
+      setHardwareStreamActive(false);
+      document.getElementById('sweepBtn').textContent = 'Test Sweep ±45°';
       document.getElementById('sweepBtn').classList.remove('active');
       document.getElementById('routineStatusRow').style.display = 'none';
       document.getElementById('guardBar').classList.remove('tripped');
       JOINTS.forEach(j => { j.val = j.id === 'G' ? 90 : 0; });
-      ['X', 'Y', 'Z', 'A'].forEach(ax => { cmdPos[ax] = 0; projTarget[ax] = 0; projPos[ax] = 0; measPos[ax] = 0; peakLoad[ax] = 0; });
+      ['X', 'Y', 'Z', 'A'].forEach(ax => {
+        cmdPos[ax] = 0; projTarget[ax] = 0; projPos[ax] = 0; measPos[ax] = 0;
+        projVel[ax] = 0; measVel[ax] = 0; peakLoad[ax] = 0; peakVel[ax] = 0;
+      });
       tcpTrail = [];
       renderJoints(); syncIKFromCurrentFK();
       if (writer) {
@@ -1933,16 +2282,17 @@
         await enqueueCmd('G90', true);
         await enqueueCmd('G92 X0 Y0 Z0 A0', false);
         await enqueueCmd('M17', true);
-        await enqueueCmd('M122 S0', true);
+        if (hwSensorEnabled) await enqueueCmd('M122 P150 Q', true);
+        else await enqueueCmd('M122 S0', true);
       }
-      log('SYSTEM RESET COMPLETE');
+      log('System reset complete — all joints zeroed at 0°');
     }
 
-    async function rebootBoard() { if (writer && confirm('Reboot MCU (M997)?')) await enqueueCmd('M997', false); }
-    async function hardEstop()   { if (confirm('Emergency Kill (M112)?')) await enqueueCmd('M112', false); }
+    async function rebootBoard() { if (writer && confirm('Reboot SKR Mini E3 board (M997)?')) await enqueueCmd('M997', false); }
+    async function hardEstop()   { if (confirm('Emergency Kill (M112)? Board will require Reset afterwards.')) await enqueueCmd('M112', false); }
 
     // =========================================================================
-    // CLEAN JOINT SLIDERS & DRIVER TUNING
+    // JOINT SLIDERS & LIVE JOINT STATISTICS SKELETON
     // =========================================================================
     function renderJoints() {
       const c = document.getElementById('jointsContainer');
@@ -1953,28 +2303,64 @@
         div.className = 'axis-row' + (j.enabled ? '' : ' disabled');
         div.id = `card-${j.id}`;
         const ratioBadge = j.id !== 'G' ? `<span class="ratio-badge">${gearboxes[j.id].ratio}:1</span>` : '';
+        const dotColor = AXIS_COLORS[j.id] || '#888';
         div.innerHTML = `
           <div class="axis-top">
             <div class="axis-name">
-              <input type="checkbox" ${j.enabled ? 'checked' : ''} onchange="toggleAxisEnabled('${j.id}', this.checked)" />
+              <input type="checkbox" ${j.enabled ? 'checked' : ''} onchange="toggleAxisEnabled('${j.id}', this.checked)" title="Enable/disable joint" />
+              <span class="ax-dot" style="background:${dotColor}"></span>
               <span>${j.name}</span>
               ${ratioBadge}
               <span class="limit-badge" id="lim-${j.id}"></span>
             </div>
             <div class="row" style="gap:6px;">
-              <span class="muted mono" style="font-size:9px;">[${j.min}°..${j.max}°]</span>
-              <button class="xs" onclick="zeroSingle('${j.id}')">0°</button>
+              <span class="muted mono" style="font-size:9.5px;">${j.min}° to ${j.max}°</span>
+              <button class="xs" onclick="zeroSingle('${j.id}')" title="Set current position of ${j.name} as 0°">Zero</button>
               <span class="readout" id="val-${j.id}">${j.val}°</span>
             </div>
           </div>
           <div class="axis-ctrl">
-            <button class="xs" onclick="jog('${j.id}', -15)">-15</button>
+            <button class="xs" onclick="jog('${j.id}', -15)">-15°</button>
             <input type="range" id="slider-${j.id}" min="${j.min}" max="${j.max}" value="${Math.max(j.min, Math.min(j.max, j.val))}"
               oninput="onSliderInput('${j.id}', this.value)" />
-            <button class="xs" onclick="jog('${j.id}', 15)">+15</button>
+            <button class="xs" onclick="jog('${j.id}', 15)">+15°</button>
           </div>
         `;
         c.appendChild(div);
+      });
+    }
+
+    function renderJointStatsSkeleton() {
+      const list = document.getElementById('jointStatsList');
+      if (!list) return;
+      list.innerHTML = '';
+      ['X', 'Y', 'Z', 'A'].forEach(ax => {
+        const g = gearboxes[ax];
+        const torque = calcEffTorqueNm(ax).toFixed(2);
+        const row = document.createElement('div');
+        row.className = 'jstat-row' + (graphAxis === ax ? ' selected' : '');
+        row.id = `jstat-row-${ax}`;
+        row.onclick = () => selectMotor(ax, null, null);
+        row.title = `Click to focus ${AXIS_NAMES[ax]}`;
+        row.innerHTML = `
+          <div>
+            <div class="jstat-name"><span class="ax-dot" style="background:${AXIS_COLORS[ax]}"></span><span>${AXIS_NAMES[ax]}</span></div>
+            <div class="jstat-meta">${g.ratio}:1 · ${torque} N·m</div>
+          </div>
+          <div class="jstat-cell">
+            <div class="jstat-main"><span id="js-pos-${ax}">0.0°</span><small id="js-tgt-${ax}">Tgt 0°</small></div>
+            <div class="mini-bar" title="Position within software travel limits"><div class="mini-bar-fill" id="js-rng-${ax}" style="width:50%; background:${AXIS_COLORS[ax]};"></div></div>
+          </div>
+          <div class="jstat-cell">
+            <div class="jstat-main"><span id="js-vel-${ax}">0 °/s</span></div>
+            <div class="jstat-meta" id="js-pkv-${ax}">Max 0 °/s</div>
+          </div>
+          <div class="jstat-cell">
+            <div class="jstat-main"><span id="js-ld-${ax}">9%</span><small id="js-pkl-${ax}">Pk 9%</small></div>
+            <div class="mini-bar"><div class="mini-bar-fill" id="js-ldb-${ax}" style="width:9%; background:var(--green);"></div></div>
+          </div>
+        `;
+        list.appendChild(row);
       });
     }
 
@@ -2054,11 +2440,13 @@
       tcpTrail = [];
       renderJoints(); syncIKFromCurrentFK();
       if (writer) await enqueueCmd('G92 X0 Y0 Z0 A0');
+      log('Current arm position set as 0° on all joints');
     }
 
     async function applyDriverCurrent() {
       const v = Number(document.getElementById('drvCurrentSlider').value) || 600;
       await enqueueCmd(`M906 X${v} Y${v} Z${v} A${Math.min(v, 650)}`);
+      log(`Motor driver current updated to ${v} mA`);
     }
 
     // =========================================================================
@@ -2130,12 +2518,12 @@
 
     window.addEventListener('gamepadconnected', e => {
       document.getElementById('padPill').classList.add('online');
-      document.getElementById('padText').textContent = 'PAD: ACTIVE';
-      log('GAMEPAD: ' + e.gamepad.id);
+      document.getElementById('padText').textContent = 'Gamepad Ready';
+      log('Gamepad connected: ' + e.gamepad.id);
     });
     window.addEventListener('gamepaddisconnected', () => {
       document.getElementById('padPill').classList.remove('online');
-      document.getElementById('padText').textContent = 'PAD: IDLE';
+      document.getElementById('padText').textContent = 'Gamepad Idle';
       gpVec = { x: 0, y: 0, z: 0, a: 0, active: false };
     });
 
@@ -2165,8 +2553,9 @@
         const ny = Math.max(-1, Math.min(1, 1 - ((e.clientY - r.top) / r.height) * 2));
         padVec = { x: nx, y: ny, active: true };
         puck.style.left = `${(nx + 1) * 50}%`; puck.style.top = `${(1 - ny) * 50}%`;
+        stepJogLoop();
       }
-      function releasePad() { padVec = { x: 0, y: 0, active: false }; puck.style.left = '50%'; puck.style.top = '50%'; }
+      function releasePad() { padVec = { x: 0, y: 0, active: false }; motionEndTimeMs = 0; puck.style.left = '50%'; puck.style.top = '50%'; }
       pad.addEventListener('pointerdown', e => { pad.setPointerCapture(e.pointerId); updatePad(e); });
       pad.addEventListener('pointermove', e => { if (padVec.active) updatePad(e); });
       pad.addEventListener('pointerup', releasePad);
@@ -2199,9 +2588,6 @@
         return;
       }
 
-      // Tight 2-segment look-ahead buffer regulator: keeps 115-215ms queued in Marlin
-      // so Segment #1 never decelerates before Segment #2 arrives, while staying
-      // super responsive to chord changes and key releases.
       const sliceSec = 0.10, targetBufferMs = 115;
       if (motionEndTimeMs < now) motionEndTimeMs = now;
       if ((motionEndTimeMs - now) >= targetBufferMs) return;
@@ -2216,6 +2602,7 @@
         let targetHw = cmdPos[ax] + signedRate * sliceSec;
         if (j && softLimitsEnabled) {
           const res = clampUiAngle(ax, j.invert ? -targetHw : targetHw);
+          markLimitHitUI(ax, res.hit);
           targetHw = j.invert ? -res.val : res.val;
         }
         const actualDelta = targetHw - cmdPos[ax];
@@ -2245,14 +2632,15 @@
     function handleDisconnect(reason = '') {
       flushSerialQueue();
       document.getElementById('statusPill').classList.remove('online');
-      document.getElementById('statusText').textContent = 'OFFLINE';
-      document.getElementById('telemPill').classList.remove('online');
-      document.getElementById('telemText').textContent = 'SIMULATED';
+      document.getElementById('statusText').textContent = 'Simulation Mode';
+      setHardwareStreamActive(false);
       document.getElementById('simDragRow').style.display = 'flex';
       document.getElementById('connectBtn').textContent = 'Connect USB';
       document.getElementById('connectBtn').classList.add('primary');
-      hasHardwareStream = false; writer = null; reader = null; port = null;
-      if (reason) log('DISCONNECTED: ' + reason);
+      ['X', 'Y', 'Z', 'A'].forEach(ax => { sgValid[ax] = false; hwSG[ax] = 0; });
+      lastSerialPingMs = 0;
+      writer = null; reader = null; port = null;
+      if (reason) log('USB disconnected: ' + reason);
     }
 
     async function disconnectSerial() {
@@ -2266,17 +2654,17 @@
 
     async function connectSerial() {
       if (writer || port) { await disconnectSerial(); return; }
-      if (!('serial' in navigator)) { alert('Web Serial requires Chrome or Edge.'); return; }
+      if (!('serial' in navigator)) { alert('Web Serial requires Google Chrome or Microsoft Edge.'); return; }
       try {
         port = await navigator.serial.requestPort();
         await port.open({ baudRate: 115200 });
         writer = port.writable.getWriter();
         document.getElementById('statusPill').classList.add('online');
-        document.getElementById('statusText').textContent = 'ONLINE';
+        document.getElementById('statusText').textContent = 'USB Connected';
         document.getElementById('connectBtn').textContent = 'Disconnect';
         document.getElementById('connectBtn').classList.remove('primary');
-        document.getElementById('telemText').textContent = 'MODELLED';
-        log('CONNECTED: SKR MINI E3 V3.0');
+        document.getElementById('simDragRow').style.display = 'none';
+        log('Connected to SKR Mini E3 V3.0 — initializing...');
         readLoop();
         await writer.write(new TextEncoder().encode('\n'));
         await new Promise(r => setTimeout(r, 200));
@@ -2291,10 +2679,11 @@
         await enqueueCmd('M201 X1500 Y1500 Z1500 A1500', true);
         await setAccelProfile(accelProfile);
         await enqueueCmd('M569 S1 X Y Z A', true);
+        if (hwSensorEnabled) await enqueueCmd('M122 P150 Q', true);
         ['X', 'Y', 'Z', 'A'].forEach(ax => { cmdPos[ax] = 0; projTarget[ax] = 0; projPos[ax] = 0; measPos[ax] = 0; });
         syncSlidersFromCmdPos(); syncIKFromCurrentFK();
-        log(`READY // Ratios X:${gearboxes.X.ratio} Y:${gearboxes.Y.ratio} Z:${gearboxes.Z.ratio} A:${gearboxes.A.ratio}`);
-      } catch (err) { log('CONN ERR: ' + err.message); }
+        log(`Arm ready · Ratios J1:${gearboxes.X.ratio}:1 J2:${gearboxes.Y.ratio}:1 J3:${gearboxes.Z.ratio}:1 J4:${gearboxes.A.ratio}:1`);
+      } catch (err) { log('Connection cancelled or failed: ' + err.message); }
     }
 
     async function readLoop() {
@@ -2330,7 +2719,7 @@
     document.getElementById('connectBtn').addEventListener('click', connectSerial);
 
     // =========================================================================
-    // CANVAS INTERACTION, TELEMETRY & 3D DIGITAL TWIN
+    // LIVE STATISTICS ENGINE, TELEMETRY SAMPLER & VISUALIZER
     // =========================================================================
     (function initCanvasInteraction() {
       const cv = document.getElementById('telemetryCanvas');
@@ -2342,7 +2731,7 @@
         const origX = padL + pw * 0.30, origY = padT + ph - 12;
         const targetR = Math.max(15, (e.clientX - rect.left - origX) / scale);
         const targetZ = Math.max(5, (origY - (e.clientY - rect.top)) / scale);
-        const yawRad = (cmdPos.X * Math.PI) / 180;
+        const yawRad = (uiFromHw('X', cmdPos.X) * Math.PI) / 180;
         document.getElementById('ikX').value = Math.round(targetR * Math.cos(yawRad));
         document.getElementById('ikY').value = Math.round(targetR * Math.sin(yawRad));
         document.getElementById('ikZ').value = Math.round(targetZ);
@@ -2369,249 +2758,425 @@
       if (tabEl) tabEl.classList.add('active');
       document.getElementById('camPresets').style.display = (mode === 'twin3d') ? 'flex' : 'none';
       const hint = document.getElementById('canvasHint');
-      if (mode === 'twin3d') hint.textContent = 'DRAG TO ORBIT 3D CAMERA // DASHED = PROJECTED, SOLID = LIVE';
-      else if (mode === 'workspace') hint.textContent = 'CLICK OR DRAG TO SOLVE & DRIVE 2D INVERSE KINEMATICS';
-      else hint.textContent = 'HOVER GRAPH FOR CROSSHAIR READOUT';
+      if (mode === 'twin3d') hint.textContent = 'Drag to rotate 3D view · Dashed = Target, Solid = Live Arm';
+      else if (mode === 'workspace') hint.textContent = 'Click or drag anywhere in the workspace to move the arm tip in 2D';
+      else hint.textContent = 'Hover anywhere over the chart to inspect exact values';
     }
     function toggleGraphPause() {
       graphPaused = !graphPaused;
       const b = document.getElementById('pauseGraphBtn');
-      b.textContent = graphPaused ? 'Resume' : 'Freeze';
+      b.textContent = graphPaused ? 'Resume' : 'Pause';
       b.classList.toggle('active-state', graphPaused);
     }
-    function clearTelemetry() { telemetry = []; tcpTrail = []; ['X', 'Y', 'Z', 'A'].forEach(ax => { peakLoad[ax] = 0; }); }
+    function clearTelemetry() {
+      telemetry = [];
+      tcpTrail = [];
+      totalDegMoved = 0;
+      totalCmdsSent = 0;
+      ['X', 'Y', 'Z', 'A'].forEach(ax => { peakLoad[ax] = 0; peakVel[ax] = 0; });
+      log('Statistics, peak effort, and chart history reset');
+    }
 
     function exportTelemetryCSV() {
-      if (!telemetry.length) return;
-      const ax = graphAxis;
-      const rows = telemetry.map(s => { const d = s.axes[ax]; return `${s.t.toFixed(2)},${ax},${gearboxes[ax].ratio},${d.pPos.toFixed(1)},${d.mPos.toFixed(1)},${d.pVel.toFixed(1)},${d.mVel.toFixed(1)},${d.pLoad.toFixed(1)},${d.mLoad.toFixed(1)},${d.sg}`; }).join('\n');
+      if (!telemetry.length) { alert('No telemetry samples recorded yet.'); return; }
+      const header = 'time_s,j1_pos,j1_vel,j1_load,j2_pos,j2_vel,j2_load,j3_pos,j3_vel,j3_load,j4_pos,j4_vel,j4_load\n';
+      const rows = telemetry.map(s => {
+        const a = s.axes;
+        return [
+          s.t.toFixed(2),
+          a.X.mPos.toFixed(1), a.X.mVel.toFixed(1), a.X.mLoad.toFixed(1),
+          a.Y.mPos.toFixed(1), a.Y.mVel.toFixed(1), a.Y.mLoad.toFixed(1),
+          a.Z.mPos.toFixed(1), a.Z.mVel.toFixed(1), a.Z.mLoad.toFixed(1),
+          a.A.mPos.toFixed(1), a.A.mVel.toFixed(1), a.A.mLoad.toFixed(1)
+        ].join(',');
+      }).join('\n');
       const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([`time_s,axis,gear_ratio,proj_pos,meas_pos,proj_vel,meas_vel,proj_load,meas_load,sg\n` + rows], { type: 'text/csv' }));
-      a.download = `ender-arm-${ax}-telemetry.csv`; a.click();
+      a.href = URL.createObjectURL(new Blob([header + rows], { type: 'text/csv' }));
+      a.download = `ender-arm-statistics-${new Date().toISOString().slice(0, 19).replace(/:/g, '-')}.csv`;
+      a.click();
     }
 
     const t0 = performance.now();
     setInterval(() => {
+      const now = performance.now();
+      const dt = Math.max(0.015, Math.min(0.25, (now - lastTelemTickMs) / 1000));
+      lastTelemTickMs = now;
       if (graphPaused) return;
-      const now = performance.now(), dt = 0.05, maxStep = getSpeedDegSec() * dt;
-      const simDrag = Number(document.getElementById('simDragSlider').value || 0);
-      const guardLimit = Number(document.getElementById('guardLimitSlider').value || 38);
-      if (hasHardwareStream && (now - lastTelemRxMs) > 450) {
-        ['X', 'Y', 'Z', 'A'].forEach(ax => { measVel[ax] *= 0.6; if (measVel[ax] < 0.2) measVel[ax] = 0; });
+
+      // Auto-recover if @TELEM stream stops arriving (e.g. after M122 S0 or board reset)
+      if (hasHardwareStream && (now - lastTelemRxMs) > 1400) {
+        setHardwareStreamActive(false);
       }
+      if (hasHardwareStream && (now - lastTelemRxMs) > 400) {
+        ['X', 'Y', 'Z', 'A'].forEach(ax => { measVel[ax] *= 0.55; if (measVel[ax] < 0.2) measVel[ax] = 0; });
+      }
+
+      const simDrag = writer ? 0 : Number(document.getElementById('simDragSlider').value || 0);
+      const guardLimit = Number(document.getElementById('guardLimitSlider').value || 38);
+
+      // Step projected kinematics along true 4D vector at activeFeedDegSec
+      const diffs = {
+        X: projTarget.X - projPos.X,
+        Y: projTarget.Y - projPos.Y,
+        Z: projTarget.Z - projPos.Z,
+        A: projTarget.A - projPos.A
+      };
+      const vecDist = Math.hypot(diffs.X, diffs.Y, diffs.Z, diffs.A);
+      const maxVecStep = Math.max(5, activeFeedDegSec) * dt;
+      const scale = vecDist > maxVecStep && vecDist > 1e-5 ? (maxVecStep / vecDist) : 1.0;
+
       const snapAxes = {};
+      let sumLoad = 0, maxSessionPk = 0, combinedVelSq = 0, anyMoving = false;
+
       ['X', 'Y', 'Z', 'A'].forEach(ax => {
-        const diff = projTarget[ax] - projPos[ax];
-        const step = Math.abs(diff) <= maxStep ? diff : Math.sign(diff) * maxStep;
-        projVel[ax] = Math.abs(step) / dt; projPos[ax] += step;
+        const step = diffs[ax] * scale;
+        projVel[ax] = Math.abs(step) / dt;
+        projPos[ax] += step;
+
         if (!hasHardwareStream) {
-          const mStep = (projPos[ax] - measPos[ax]) * 0.44 * (1 - simDrag / 135);
-          measVel[ax] = Math.abs(mStep) / dt; measPos[ax] += mStep;
+          const prevM = measPos[ax];
+          const alpha = Math.min(0.85, (dt / 0.05) * 0.48) * (1 - simDrag / 140);
+          const mStep = (projPos[ax] - prevM) * alpha;
+          measPos[ax] = Math.abs(projPos[ax] - (prevM + mStep)) < 0.03 ? projPos[ax] : (prevM + mStep);
+          measVel[ax] = Math.abs(measPos[ax] - prevM) / dt;
+          totalDegMoved += Math.abs(measPos[ax] - prevM);
+        } else {
+          totalDegMoved += measVel[ax] * dt;
         }
-        const isMoving = projVel[ax] > 1.5 || measVel[ax] > 1.5;
+
+        if (measVel[ax] > peakVel[ax]) peakVel[ax] = measVel[ax];
+        combinedVelSq += measVel[ax] * measVel[ax];
+
+        const uiProjPos = uiFromHw(ax, projPos[ax]);
+        const uiMeasPos = uiFromHw(ax, measPos[ax]);
+        const uiTgtPos  = uiFromHw(ax, projTarget[ax]);
+
+        const isMoving = projVel[ax] > 1.2 || measVel[ax] > 1.2;
+        if (isMoving) anyMoving = true;
+
         const gravScale = 1.0 / Math.sqrt(Math.max(0.25, gearboxes[ax].ratio));
-        const gravPct = ax === 'Y' ? Math.abs(Math.sin((18 + projPos.Y) * Math.PI / 180)) * 28 * gravScale : (ax === 'Z' ? 16 * gravScale : 6 * gravScale);
+        const gravPct = ax === 'Y'
+          ? Math.abs(Math.sin((ARM_GEOM.j2HomeDeg + uiMeasPos) * Math.PI / 180)) * 28 * gravScale
+          : (ax === 'Z' ? 16 * gravScale : 6 * gravScale);
         const pLoad = isMoving ? Math.min(82, 14 + gravPct + (projVel[ax] / 240) * 18) : (5 + gravPct * 0.55);
+
         let mLoad = pLoad;
         if (hasHardwareStream) {
-          if (measVel[ax] > 3 || projVel[ax] > 3) {
+          if ((measVel[ax] > 3 || projVel[ax] > 3) && sgValid[ax]) {
             mLoad = Math.min(100, pLoad + Math.max(0, (1 - hwSG[ax] / Math.max(60, sgBaseline[ax])) * 85) + Math.max(0, (hwPWM[ax] - pwmBaseline[ax]) * 0.6));
           }
-        } else { mLoad = Math.min(100, pLoad + (isMoving ? simDrag : simDrag * 0.2)); }
+        } else {
+          mLoad = Math.min(100, pLoad + (isMoving ? simDrag : simDrag * 0.25));
+        }
+
         if (mLoad > peakLoad[ax]) peakLoad[ax] = mLoad;
-        if (safetyGuardEnabled && isMoving && (mLoad - pLoad) >= guardLimit) triggerSafetyTrip(ax, mLoad - pLoad);
-        snapAxes[ax] = { pPos: projPos[ax], mPos: measPos[ax], pVel: projVel[ax], mVel: measVel[ax], pLoad, mLoad, sg: hwSG[ax] };
+        if (peakLoad[ax] > maxSessionPk) maxSessionPk = peakLoad[ax];
+        sumLoad += mLoad;
+
+        if (safetyGuardEnabled && isMoving && (mLoad - pLoad) >= guardLimit) {
+          triggerSafetyTrip(ax, mLoad - pLoad);
+        }
+
+        snapAxes[ax] = {
+          pPos: uiProjPos,
+          mPos: uiMeasPos,
+          tPos: uiTgtPos,
+          pVel: projVel[ax],
+          mVel: measVel[ax],
+          pLoad,
+          mLoad,
+          sg: hwSG[ax]
+        };
       });
-      updateHUDFromFK();
-      const mFK = fk3D(measPos.X, measPos.Y, measPos.Z);
+
+      const liveFK = updateHUDFromFK();
       const lastPt = tcpTrail.length ? tcpTrail[tcpTrail.length - 1] : null;
-      if (!lastPt || Math.hypot(mFK.tip.x - lastPt.x, mFK.tip.y - lastPt.y, mFK.tip.z - lastPt.z) > 2.2) {
-        tcpTrail.push({ x: mFK.tip.x, y: mFK.tip.y, z: mFK.tip.z });
-        if (tcpTrail.length > 100) tcpTrail.shift();
+      if (!lastPt || Math.hypot(liveFK.tip.x - lastPt.x, liveFK.tip.y - lastPt.y, liveFK.tip.z - lastPt.z) > 2.2) {
+        tcpTrail.push({ x: liveFK.tip.x, y: liveFK.tip.y, z: liveFK.tip.z });
+        if (tcpTrail.length > 110) tcpTrail.shift();
       }
+
       telemetry.push({ t: (now - t0) / 1000, axes: snapAxes });
       if (telemetry.length > MAX_BUFFER) telemetry.shift();
 
-      const d = snapAxes[graphAxis], delta = d.mLoad - d.pLoad, lag = Math.abs(d.mPos - d.pPos);
-      document.getElementById('mSgRaw').textContent = `${graphAxis} (${gearboxes[graphAxis].ratio}:1) // SG:${hasHardwareStream ? d.sg : 'SIM'}`;
-      document.getElementById('mLoadCmp').textContent = `${Math.round(d.mLoad)}% vs ${Math.round(d.pLoad)}%`;
+      // ---------------- UPDATE LIVE STATISTICS UI ----------------
+      const combinedSpd = Math.sqrt(combinedVelSq);
+      const feelName = { smooth: 'Gentle', balanced: 'Normal', snappy: 'Crisp' }[accelProfile] || 'Normal';
+      const stTag = document.getElementById('statStateTag');
+      if (safetyTripped) { stTag.textContent = 'Tripped'; stTag.className = 'status-tag bad'; }
+      else if (document.getElementById('routineStatusRow').style.display === 'flex') { stTag.textContent = 'Routine'; stTag.className = 'status-tag warn'; }
+      else if (anyMoving) { stTag.textContent = 'Moving'; stTag.className = 'status-tag good'; }
+      else { stTag.textContent = 'Idle'; stTag.className = 'status-tag'; }
+
+      document.getElementById('statCombinedSpd').textContent = `${combinedSpd.toFixed(1)} °/s`;
+      document.getElementById('statTargetSpd').textContent = `Set: ${getSpeedDegSec()} °/s (${feelName})`;
+
+      document.getElementById('statTcpXYZ').textContent = `${Math.round(liveFK.tip.x)}, ${Math.round(liveFK.tip.y)}, ${Math.round(liveFK.tip.z)}`;
+      document.getElementById('statReachTag').textContent = `${Math.round(liveFK.tip.r)} mm`;
+      document.getElementById('statElbowCfg').textContent = `mm · Elbow ${elbowUp ? 'Up' : 'Down'}`;
+
+      const avgLoad = sumLoad / 4;
+      const ldTag = document.getElementById('statLoadTag');
+      if (avgLoad > 60) { ldTag.textContent = 'High Load'; ldTag.className = 'status-tag bad'; }
+      else if (avgLoad > 32) { ldTag.textContent = 'Working'; ldTag.className = 'status-tag warn'; }
+      else { ldTag.textContent = 'Nominal'; ldTag.className = 'status-tag good'; }
+      document.getElementById('statAvgLoad').textContent = `${Math.round(avgLoad)}% avg`;
+      document.getElementById('statPeakLoad').textContent = `Session Peak: ${Math.round(maxSessionPk)}%`;
+
+      document.getElementById('statPingTag').textContent = writer ? `${Math.max(1, Math.round(lastSerialPingMs || 4))} ms` : 'Sim';
+      document.getElementById('statPingTag').className = 'status-tag' + (writer ? ' good' : '');
+      document.getElementById('statOdometer').textContent = totalDegMoved >= 1000 ? `${(totalDegMoved / 1000).toFixed(2)}k°` : `${Math.round(totalDegMoved)}°`;
+      document.getElementById('statCmdCount').textContent = `${totalCmdsSent} cmds · ${(totalDegMoved / 360).toFixed(1)} turns`;
+
+      // Per-joint rows
+      ['X', 'Y', 'Z', 'A'].forEach(ax => {
+        const s = snapAxes[ax];
+        const j = JOINTS.find(it => it.id === ax);
+        const span = Math.max(1, j.max - j.min);
+        const pctRange = Math.max(0, Math.min(100, ((s.mPos - j.min) / span) * 100));
+        const nearLim = softLimitsEnabled && (pctRange <= 4 || pctRange >= 96);
+
+        const posEl = document.getElementById(`js-pos-${ax}`);
+        const tgtEl = document.getElementById(`js-tgt-${ax}`);
+        const rngEl = document.getElementById(`js-rng-${ax}`);
+        const velEl = document.getElementById(`js-vel-${ax}`);
+        const pkvEl = document.getElementById(`js-pkv-${ax}`);
+        const ldEl  = document.getElementById(`js-ld-${ax}`);
+        const pklEl = document.getElementById(`js-pkl-${ax}`);
+        const ldbEl = document.getElementById(`js-ldb-${ax}`);
+
+        if (posEl) posEl.textContent = `${s.mPos >= 0 ? '+' : ''}${s.mPos.toFixed(1)}°`;
+        if (tgtEl) tgtEl.textContent = `Tgt ${Math.round(s.tPos)}°`;
+        if (rngEl) {
+          rngEl.style.width = `${pctRange.toFixed(1)}%`;
+          rngEl.style.background = nearLim ? 'var(--red)' : AXIS_COLORS[ax];
+        }
+        if (velEl) velEl.textContent = `${Math.round(s.mVel)} °/s`;
+        if (pkvEl) pkvEl.textContent = `Max ${Math.round(peakVel[ax])} °/s`;
+        if (ldEl)  ldEl.textContent  = `${Math.round(s.mLoad)}%`;
+        if (pklEl) pklEl.textContent = `Pk ${Math.round(peakLoad[ax])}%`;
+        if (ldbEl) {
+          ldbEl.style.width = `${Math.min(100, Math.round(s.mLoad))}%`;
+          ldbEl.style.background = s.mLoad > 65 ? 'var(--red)' : (s.mLoad > 38 ? 'var(--amber)' : 'var(--green)');
+        }
+      });
+
+      const gObj = JOINTS.find(j => j.id === 'G');
+      const gVal = gObj ? gObj.val : 90;
+      const gDesc = gVal < 55 ? 'Closed' : (gVal > 115 ? 'Open' : 'Half Open');
+      document.getElementById('statGripperTxt').textContent = `${gVal}° (${gDesc})`;
+
+      const d = snapAxes[graphAxis], delta = d.mLoad - d.pLoad, lag = Math.abs(d.tPos - d.mPos);
+      const sgTxt = (hasHardwareStream && sgValid[graphAxis]) ? ` · SG ${d.sg}` : '';
+      document.getElementById('mSgRaw').textContent = `${AXIS_NAMES[graphAxis]} (${gearboxes[graphAxis].ratio}:1)${sgTxt}`;
+      document.getElementById('mLoadCmp').textContent = `Effort ${Math.round(d.mLoad)}% (Est ${Math.round(d.pLoad)}%)`;
       const dEl = document.getElementById('mDelta');
-      dEl.textContent = delta > 15 ? `+${delta.toFixed(0)}% RESISTANCE!` : `${delta >= 0 ? '+' : ''}${delta.toFixed(0)}% NOMINAL`;
-      dEl.style.color = delta > 15 ? '#e52521' : '#f5f5f5';
-      document.getElementById('mLag').textContent = `PK ${Math.round(peakLoad[graphAxis])}% // ${lag.toFixed(1)}°`;
+      dEl.textContent = delta > 15 ? `+${delta.toFixed(0)}% High Drag` : `${delta >= 0 ? '+' : ''}${delta.toFixed(0)}% Normal`;
+      dEl.className = 'status-tag ' + (delta > 15 ? 'bad' : 'good');
+      document.getElementById('mLag').textContent = `Track Δ ${lag.toFixed(1)}°`;
     }, 50);
 
+    // =========================================================================
+    // 3D TWIN & WALL-CLOCK ACCURATE TREND CHARTS
+    // =========================================================================
     function project3D(pt, cx, cy, scale) {
       const cyaw = Math.cos(camYaw), syaw = Math.sin(camYaw), cp = Math.cos(camPitch), sp = Math.sin(camPitch);
       const rx = pt.x * syaw + pt.y * cyaw, ry = pt.x * cyaw - pt.y * syaw;
       return { x: cx + rx * scale, y: cy - ((pt.z - 130) * cp - ry * sp) * scale };
     }
 
-    function drawCrosshairTooltip(ctx, slice, padL, padT, pw, ph, labelLines) {
-      if (!hoverCanvasPt || !slice.length) return;
+    function drawCrosshairByTime(ctx, slice, tStart, winSec, padL, padT, pw, ph, labelLines) {
+      if (!hoverCanvasPt || slice.length < 2) return;
       const hx = hoverCanvasPt.x, hy = hoverCanvasPt.y;
       if (hx < padL || hx > padL + pw || hy < padT || hy > padT + ph) return;
-      const idx = Math.max(0, Math.min(slice.length - 1, Math.round(((hx - padL) / pw) * (slice.length - 1))));
-      const sx = padL + (idx / Math.max(1, slice.length - 1)) * pw;
-      ctx.strokeStyle = 'rgba(255,255,255,0.28)'; ctx.lineWidth = 1; ctx.setLineDash([2, 2]);
+      const targetT = tStart + ((hx - padL) / pw) * winSec;
+      let best = slice[0], bestDist = Math.abs(slice[0].t - targetT);
+      for (let i = 1; i < slice.length; i++) {
+        const dist = Math.abs(slice[i].t - targetT);
+        if (dist < bestDist) { bestDist = dist; best = slice[i]; }
+      }
+      const sx = padL + Math.max(0, Math.min(1, (best.t - tStart) / winSec)) * pw;
+      ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
       ctx.beginPath(); ctx.moveTo(sx, padT); ctx.lineTo(sx, padT + ph); ctx.stroke(); ctx.setLineDash([]);
-      const lines = labelLines(slice[idx]), boxW = 164, boxH = 14 + lines.length * 13;
-      const bx = (sx + boxW + 10 < padL + pw) ? sx + 8 : sx - boxW - 8, by = padT + 6;
-      ctx.fillStyle = 'rgba(12,12,12,0.92)'; ctx.fillRect(bx, by, boxW, boxH);
-      ctx.strokeStyle = '#e52521'; ctx.strokeRect(bx, by, boxW, boxH);
-      ctx.fillStyle = '#f5f5f5'; lines.forEach((ln, i) => ctx.fillText(ln, bx + 7, by + 15 + i * 13));
+      const lines = labelLines(best), boxW = 176, boxH = 14 + lines.length * 14;
+      const bx = (sx + boxW + 10 < padL + pw) ? sx + 8 : Math.max(padL + 4, sx - boxW - 8), by = padT + 6;
+      ctx.fillStyle = 'rgba(14,16,22,0.94)'; ctx.fillRect(bx, by, boxW, boxH);
+      ctx.strokeStyle = '#3b4254'; ctx.strokeRect(bx, by, boxW, boxH);
+      ctx.fillStyle = '#f3f5f8'; lines.forEach((ln, i) => ctx.fillText(ln, bx + 8, by + 15 + i * 14));
     }
 
     function drawTelemetryCanvas() {
-      const canvas = document.getElementById('telemetryCanvas');
-      const dpr = window.devicePixelRatio || 1, rect = canvas.getBoundingClientRect();
-      if (canvas.width !== Math.round(rect.width * dpr) || canvas.height !== Math.round(rect.height * dpr)) {
-        canvas.width = Math.round(rect.width * dpr); canvas.height = Math.round(rect.height * dpr);
-      }
-      const ctx = canvas.getContext('2d');
-      ctx.save(); ctx.scale(dpr, dpr);
-      const W = rect.width, H = rect.height;
-      ctx.fillStyle = '#050505'; ctx.fillRect(0, 0, W, H);
-      ctx.font = '10px SFMono-Regular, Consolas, monospace';
-
-      if (graphMode === 'twin3d') {
-        const cx = W * 0.48, cy = H * 0.56, sc = Math.min(W, H) / 455;
-        ctx.strokeStyle = '#161616'; ctx.lineWidth = 1;
-        for (let g = -240; g <= 240; g += 60) {
-          const a1 = project3D({ x: g, y: -240, z: 0 }, cx, cy, sc), a2 = project3D({ x: g, y: 240, z: 0 }, cx, cy, sc);
-          ctx.beginPath(); ctx.moveTo(a1.x, a1.y); ctx.lineTo(a2.x, a2.y); ctx.stroke();
-          const b1 = project3D({ x: -240, y: g, z: 0 }, cx, cy, sc), b2 = project3D({ x: 240, y: g, z: 0 }, cx, cy, sc);
-          ctx.beginPath(); ctx.moveTo(b1.x, b1.y); ctx.lineTo(b2.x, b2.y); ctx.stroke();
-        }
-        const o0 = project3D({ x: 0, y: 0, z: 0 }, cx, cy, sc), ox = project3D({ x: 240, y: 0, z: 0 }, cx, cy, sc);
-        ctx.strokeStyle = 'rgba(229,37,33,0.42)'; ctx.beginPath(); ctx.moveTo(o0.x, o0.y); ctx.lineTo(ox.x, ox.y); ctx.stroke();
-        ctx.strokeStyle = '#3a3a3a'; ctx.lineWidth = 1.5; ctx.beginPath();
-        for (let i = 0; i <= 28; i++) { const a = (i / 28) * Math.PI * 2, p = project3D({ x: 58 * Math.cos(a), y: 58 * Math.sin(a), z: 0 }, cx, cy, sc); if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y); }
-        ctx.stroke();
-
-        if (tcpTrail.length >= 2) {
-          ctx.strokeStyle = 'rgba(229,37,33,0.6)'; ctx.lineWidth = 1.6; ctx.beginPath();
-          tcpTrail.forEach((pt, idx) => { const sp = project3D(pt, cx, cy, sc); if (idx === 0) ctx.moveTo(sp.x, sp.y); else ctx.lineTo(sp.x, sp.y); });
-          ctx.stroke();
-        }
-        const pFK = fk3D(projTarget.X, projTarget.Y, projTarget.Z), mFK = fk3D(measPos.X, measPos.Y, measPos.Z);
-        const ps0 = project3D({ x: 0, y: 0, z: 0 }, cx, cy, sc), ps1 = project3D(pFK.sh, cx, cy, sc), ps2 = project3D(pFK.elb, cx, cy, sc), ps3 = project3D(pFK.tip, cx, cy, sc);
-        ctx.strokeStyle = 'rgba(255,255,255,0.32)'; ctx.lineWidth = 2; ctx.setLineDash([4, 4]);
-        ctx.beginPath(); ctx.moveTo(ps1.x, ps1.y); ctx.lineTo(ps2.x, ps2.y); ctx.lineTo(ps3.x, ps3.y); ctx.stroke(); ctx.setLineDash([]);
-
-        const mFloor = project3D({ x: mFK.tip.x, y: mFK.tip.y, z: 0 }, cx, cy, sc), ms1 = project3D(mFK.sh, cx, cy, sc), ms2 = project3D(mFK.elb, cx, cy, sc), ms3 = project3D(mFK.tip, cx, cy, sc);
-        ctx.strokeStyle = 'rgba(255,255,255,0.14)'; ctx.lineWidth = 1; ctx.setLineDash([2, 3]);
-        ctx.beginPath(); ctx.moveTo(ms3.x, ms3.y); ctx.lineTo(mFloor.x, mFloor.y); ctx.stroke(); ctx.setLineDash([]);
-        ctx.fillStyle = 'rgba(229,37,33,0.45)'; ctx.beginPath(); ctx.arc(mFloor.x, mFloor.y, 3, 0, Math.PI * 2); ctx.fill();
-
-        ctx.strokeStyle = '#666'; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(ps0.x, ps0.y); ctx.lineTo(ms1.x, ms1.y); ctx.stroke();
-        ctx.strokeStyle = '#e8e8e8'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(ms1.x, ms1.y); ctx.lineTo(ms2.x, ms2.y); ctx.stroke();
-        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.moveTo(ms2.x, ms2.y); ctx.lineTo(ms3.x, ms3.y); ctx.stroke();
-
-        const gObj = JOINTS.find(j => j.id === 'G'), jawSpread = ((gObj ? gObj.val : 90) - 10) / 160 * 18 + 3;
-        const yawRad = (measPos.X * Math.PI) / 180, rollRad = (measPos.A * Math.PI) / 180;
-        const px = -Math.sin(yawRad) * Math.cos(rollRad) * jawSpread, py = Math.cos(yawRad) * Math.cos(rollRad) * jawSpread, pz = Math.sin(rollRad) * jawSpread;
-        const jL = project3D({ x: mFK.tip.x + px, y: mFK.tip.y + py, z: mFK.tip.z + pz }, cx, cy, sc), jR = project3D({ x: mFK.tip.x - px, y: mFK.tip.y - py, z: mFK.tip.z - pz }, cx, cy, sc);
-        ctx.strokeStyle = '#e52521'; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(jL.x, jL.y); ctx.lineTo(ms3.x, ms3.y); ctx.lineTo(jR.x, jR.y); ctx.stroke();
-
-        [[ps0, '#555', 4], [ms1, '#fff', 5], [ms2, '#fff', 4.5], [ms3, '#e52521', 4.5]].forEach(([p, col, r]) => { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.fill(); });
-        ctx.fillStyle = '#f5f5f5'; ctx.fillText(`J1:${measPos.X.toFixed(0)}° J2:${measPos.Y.toFixed(0)}° J3:${measPos.Z.toFixed(0)}° J4:${measPos.A.toFixed(0)}°`, 10, 16);
-      } else {
-        const padL = 48, padR = 14, padT = 24, padB = 22, pw = W - padL - padR, ph = H - padT - padB;
-        ctx.strokeStyle = '#171717'; ctx.lineWidth = 1;
-        for (let i = 0; i <= 4; i++) { const gy = padT + (ph * i) / 4; ctx.beginPath(); ctx.moveTo(padL, gy); ctx.lineTo(padL + pw, gy); ctx.stroke(); }
-        for (let i = 0; i <= 6; i++) { const gx = padL + (pw * i) / 6; ctx.beginPath(); ctx.moveTo(gx, padT); ctx.lineTo(gx, padT + ph); ctx.stroke(); }
-
-        const maxPts = Math.min(MAX_BUFFER, timeWindowSec * 20);
-        const slice = telemetry.length > maxPts ? telemetry.slice(telemetry.length - maxPts) : telemetry;
-        const ax = graphAxis, xForIdx = i => padL + (i / Math.max(1, maxPts - 1)) * pw;
-
-        if (graphMode === 'workspace') {
-          ctx.fillStyle = '#f5f5f5'; ctx.fillText(`-- PROJECTED`, padL, 14);
-          ctx.fillStyle = '#e52521'; ctx.fillText(`━━ LIVE (CLICK/DRAG TO MOVE)`, padL + 100, 14);
-          const scale = Math.min(pw / 440, ph / 350), origX = padL + pw * 0.30, origY = padT + ph - 12, shX = origX, shY = origY - ARM_GEOM.z0 * scale;
-          ctx.strokeStyle = 'rgba(229,37,33,0.22)'; ctx.setLineDash([3, 4]); ctx.beginPath(); ctx.arc(shX, shY, (ARM_GEOM.L1 + ARM_GEOM.L2) * scale, -Math.PI * 0.55, Math.PI * 0.42); ctx.stroke(); ctx.setLineDash([]);
-          ctx.strokeStyle = '#2b2b2b'; ctx.beginPath(); ctx.moveTo(padL, origY); ctx.lineTo(padL + pw, origY); ctx.stroke();
-          const pFK = fk3D(0, projTarget.Y, projTarget.Z), mFK = fk3D(0, measPos.Y, measPos.Z);
-          ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 2; ctx.setLineDash([4, 4]);
-          ctx.beginPath(); ctx.moveTo(shX, shY); ctx.lineTo(origX + pFK.elb.r * scale, origY - pFK.elb.z * scale); ctx.lineTo(origX + pFK.tip.r * scale, origY - pFK.tip.z * scale); ctx.stroke(); ctx.setLineDash([]);
-          ctx.strokeStyle = '#555'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(origX, origY); ctx.lineTo(shX, shY); ctx.stroke();
-          const elbX = origX + mFK.elb.r * scale, elbY = origY - mFK.elb.z * scale, tipX = origX + mFK.tip.r * scale, tipY = origY - mFK.tip.z * scale;
-          ctx.strokeStyle = '#fff'; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.moveTo(shX, shY); ctx.lineTo(elbX, elbY); ctx.lineTo(tipX, tipY); ctx.stroke();
-          [[origX, origY, '#666'], [shX, shY, '#fff'], [elbX, elbY, '#fff'], [tipX, tipY, '#e52521']].forEach(([jx, jy, c]) => { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(jx, jy, 4.5, 0, Math.PI * 2); ctx.fill(); });
-        } else if (graphMode === 'resistance') {
-          ctx.fillStyle = '#f5f5f5'; ctx.fillText(`-- PROJ [${ax} ${gearboxes[ax].ratio}:1]`, padL, 14);
-          ctx.fillStyle = '#e52521'; ctx.fillText(`━━ MEASURED RESISTANCE`, padL + 150, 14);
-          ctx.fillStyle = '#777'; ctx.fillText('100%', 6, padT + 4); ctx.fillText(' 50%', 6, padT + ph / 2 + 3); ctx.fillText('  0%', 6, padT + ph);
-          if (slice.length >= 2) {
-            const off = maxPts - slice.length;
-            ctx.fillStyle = 'rgba(229,37,33,0.22)'; ctx.beginPath();
-            slice.forEach((pt, i) => { const d = pt.axes[ax], px = xForIdx(i + off), py = padT + ph - (Math.max(d.mLoad, d.pLoad) / 100) * ph; if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py); });
-            for (let i = slice.length - 1; i >= 0; i--) ctx.lineTo(xForIdx(i + off), padT + ph - (slice[i].axes[ax].pLoad / 100) * ph);
-            ctx.closePath(); ctx.fill();
-            ctx.strokeStyle = '#d0d0d0'; ctx.lineWidth = 1.4; ctx.setLineDash([5, 4]); ctx.beginPath();
-            slice.forEach((pt, i) => { const px = xForIdx(i + off), py = padT + ph - (pt.axes[ax].pLoad / 100) * ph; if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py); });
-            ctx.stroke(); ctx.setLineDash([]);
-            ctx.strokeStyle = '#e52521'; ctx.lineWidth = 2.1; ctx.beginPath();
-            slice.forEach((pt, i) => { const px = xForIdx(i + off), py = padT + ph - (pt.axes[ax].mLoad / 100) * ph; if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py); });
-            ctx.stroke();
-            drawCrosshairTooltip(ctx, slice, padL, padT, pw, ph, s => { const d = s.axes[ax]; return [`T:${s.t.toFixed(1)}s  AX:${ax}`, `MEAS:${d.mLoad.toFixed(1)}% PROJ:${d.pLoad.toFixed(1)}%`, `DELTA:+${Math.max(0, d.mLoad - d.pLoad).toFixed(1)}% SG:${d.sg}`]; });
+      if (visualizerOpen) {
+        const canvas = document.getElementById('telemetryCanvas');
+        const dpr = window.devicePixelRatio || 1, rect = canvas.getBoundingClientRect();
+        if (rect.width > 4 && rect.height > 4) {
+          if (canvas.width !== Math.round(rect.width * dpr) || canvas.height !== Math.round(rect.height * dpr)) {
+            canvas.width = Math.round(rect.width * dpr); canvas.height = Math.round(rect.height * dpr);
           }
-        } else if (graphMode === 'trajectory') {
-          ctx.fillStyle = '#f5f5f5'; ctx.fillText(`-- PROJ ANGLE [${ax}]`, padL, 14);
-          ctx.fillStyle = '#e52521'; ctx.fillText(`━━ MEASURED [${ax}]`, padL + 140, 14);
-          let minV = -45, maxV = 45;
-          slice.forEach(pt => { minV = Math.min(minV, pt.axes[ax].pPos, pt.axes[ax].mPos); maxV = Math.max(maxV, pt.axes[ax].pPos, pt.axes[ax].mPos); });
-          const ps = Math.max(15, (maxV - minV) * 0.15); minV -= ps; maxV += ps;
-          const yOf = v => padT + ph - ((v - minV) / (maxV - minV)) * ph;
-          ctx.fillStyle = '#777'; ctx.fillText(`${Math.round(maxV)}°`, 4, padT + 4); ctx.fillText(`${Math.round((maxV + minV) / 2)}°`, 4, padT + ph / 2 + 3); ctx.fillText(`${Math.round(minV)}°`, 4, padT + ph);
-          if (slice.length >= 2) {
-            const off = maxPts - slice.length;
-            ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.setLineDash([5, 4]); ctx.beginPath();
-            slice.forEach((pt, i) => { const px = xForIdx(i + off), py = yOf(pt.axes[ax].pPos); if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py); });
-            ctx.stroke(); ctx.setLineDash([]);
-            ctx.strokeStyle = '#e52521'; ctx.lineWidth = 2.0; ctx.beginPath();
-            slice.forEach((pt, i) => { const px = xForIdx(i + off), py = yOf(pt.axes[ax].mPos); if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py); });
+          const ctx = canvas.getContext('2d');
+          ctx.save(); ctx.scale(dpr, dpr);
+          const W = rect.width, H = rect.height;
+          ctx.fillStyle = '#06070a'; ctx.fillRect(0, 0, W, H);
+          ctx.font = '10.5px SFMono-Regular, Consolas, monospace';
+
+          const pUiX = uiFromHw('X', projTarget.X), pUiY = uiFromHw('Y', projTarget.Y), pUiZ = uiFromHw('Z', projTarget.Z);
+          const mUiX = uiFromHw('X', measPos.X),    mUiY = uiFromHw('Y', measPos.Y),    mUiZ = uiFromHw('Z', measPos.Z), mUiA = uiFromHw('A', measPos.A);
+
+          if (graphMode === 'twin3d') {
+            const cx = W * 0.48, cy = H * 0.60, sc = Math.min(W, H) / 430;
+            ctx.strokeStyle = '#141821'; ctx.lineWidth = 1;
+            for (let g = -240; g <= 240; g += 60) {
+              const a1 = project3D({ x: g, y: -240, z: 0 }, cx, cy, sc), a2 = project3D({ x: g, y: 240, z: 0 }, cx, cy, sc);
+              ctx.beginPath(); ctx.moveTo(a1.x, a1.y); ctx.lineTo(a2.x, a2.y); ctx.stroke();
+              const b1 = project3D({ x: -240, y: g, z: 0 }, cx, cy, sc), b2 = project3D({ x: 240, y: g, z: 0 }, cx, cy, sc);
+              ctx.beginPath(); ctx.moveTo(b1.x, b1.y); ctx.lineTo(b2.x, b2.y); ctx.stroke();
+            }
+            const o0 = project3D({ x: 0, y: 0, z: 0 }, cx, cy, sc), ox = project3D({ x: 240, y: 0, z: 0 }, cx, cy, sc);
+            ctx.strokeStyle = 'rgba(229,37,33,0.45)'; ctx.beginPath(); ctx.moveTo(o0.x, o0.y); ctx.lineTo(ox.x, ox.y); ctx.stroke();
+            ctx.strokeStyle = '#2d3342'; ctx.lineWidth = 1.5; ctx.beginPath();
+            for (let i = 0; i <= 28; i++) { const a = (i / 28) * Math.PI * 2, p = project3D({ x: 58 * Math.cos(a), y: 58 * Math.sin(a), z: 0 }, cx, cy, sc); if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y); }
             ctx.stroke();
-            drawCrosshairTooltip(ctx, slice, padL, padT, pw, ph, s => { const d = s.axes[ax]; return [`T:${s.t.toFixed(1)}s  AX:${ax}`, `PROJ:${d.pPos.toFixed(1)}°`, `MEAS:${d.mPos.toFixed(1)}° LAG:${Math.abs(d.pPos - d.mPos).toFixed(1)}°`]; });
-          }
-        } else if (graphMode === 'velocity') {
-          let maxV = Math.max(60, getSpeedDegSec() * 1.25);
-          slice.forEach(pt => { maxV = Math.max(maxV, pt.axes[ax].pVel * 1.1, pt.axes[ax].mVel * 1.1); });
-          ctx.fillStyle = '#f5f5f5'; ctx.fillText(`-- PROJ VEL [${ax}]`, padL, 14);
-          ctx.fillStyle = '#e52521'; ctx.fillText(`━━ MEASURED VEL [${ax}]`, padL + 135, 14);
-          ctx.fillStyle = '#777'; ctx.fillText(`${Math.round(maxV)}`, 8, padT + 4); ctx.fillText('0', 22, padT + ph);
-          if (slice.length >= 2) {
-            const off = maxPts - slice.length;
-            ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.setLineDash([5, 4]); ctx.beginPath();
-            slice.forEach((pt, i) => { const px = xForIdx(i + off), py = padT + ph - Math.min(1, pt.axes[ax].pVel / maxV) * ph; if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py); });
-            ctx.stroke(); ctx.setLineDash([]);
-            ctx.strokeStyle = '#e52521'; ctx.lineWidth = 2.0; ctx.beginPath();
-            slice.forEach((pt, i) => { const px = xForIdx(i + off), py = padT + ph - Math.min(1, pt.axes[ax].mVel / maxV) * ph; if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py); });
-            ctx.stroke();
-            drawCrosshairTooltip(ctx, slice, padL, padT, pw, ph, s => { const d = s.axes[ax]; return [`T:${s.t.toFixed(1)}s  AX:${ax}`, `PROJ:${d.pVel.toFixed(1)} °/s`, `MEAS:${d.mVel.toFixed(1)} °/s`]; });
-          }
-        } else if (graphMode === 'multiaxis') {
-          const styles = [{ ax: 'X', col: '#e52521', dash: [], lbl: 'X' }, { ax: 'Y', col: '#fff', dash: [], lbl: 'Y' }, { ax: 'Z', col: '#999', dash: [4, 3], lbl: 'Z' }, { ax: 'A', col: '#e52521', dash: [2, 3], lbl: 'A' }];
-          styles.forEach((s, i) => { ctx.fillStyle = s.col; ctx.fillText(`${s.dash.length ? '--' : '━━'} ${s.lbl}`, padL + i * 58, 14); });
-          let minV = -45, maxV = 45;
-          slice.forEach(pt => ['X', 'Y', 'Z', 'A'].forEach(k => { minV = Math.min(minV, pt.axes[k].mPos); maxV = Math.max(maxV, pt.axes[k].mPos); }));
-          const ps = Math.max(15, (maxV - minV) * 0.15); minV -= ps; maxV += ps;
-          const yOf = v => padT + ph - ((v - minV) / (maxV - minV)) * ph;
-          ctx.fillStyle = '#777'; ctx.fillText(`${Math.round(maxV)}°`, 4, padT + 4); ctx.fillText(`${Math.round(minV)}°`, 4, padT + ph);
-          if (slice.length >= 2) {
-            const off = maxPts - slice.length;
-            styles.forEach(s => {
-              ctx.strokeStyle = s.col; ctx.lineWidth = 1.7; ctx.setLineDash(s.dash); ctx.beginPath();
-              slice.forEach((pt, i) => { const px = xForIdx(i + off), py = yOf(pt.axes[s.ax].mPos); if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py); });
+
+            if (tcpTrail.length >= 2) {
+              ctx.strokeStyle = 'rgba(56,189,248,0.55)'; ctx.lineWidth = 1.6; ctx.beginPath();
+              tcpTrail.forEach((pt, idx) => { const sp = project3D(pt, cx, cy, sc); if (idx === 0) ctx.moveTo(sp.x, sp.y); else ctx.lineTo(sp.x, sp.y); });
               ctx.stroke();
-            });
-            ctx.setLineDash([]);
-            drawCrosshairTooltip(ctx, slice, padL, padT, pw, ph, s => [`T:${s.t.toFixed(1)}s`, `X:${s.axes.X.mPos.toFixed(0)}° Y:${s.axes.Y.mPos.toFixed(0)}°`, `Z:${s.axes.Z.mPos.toFixed(0)}° A:${s.axes.A.mPos.toFixed(0)}°`]);
+            }
+            const pFK = fk3D(pUiX, pUiY, pUiZ), mFK = fk3D(mUiX, mUiY, mUiZ);
+            const ps0 = project3D({ x: 0, y: 0, z: 0 }, cx, cy, sc), ps1 = project3D(pFK.sh, cx, cy, sc), ps2 = project3D(pFK.elb, cx, cy, sc), ps3 = project3D(pFK.tip, cx, cy, sc);
+            ctx.strokeStyle = 'rgba(255,255,255,0.30)'; ctx.lineWidth = 2; ctx.setLineDash([4, 4]);
+            ctx.beginPath(); ctx.moveTo(ps1.x, ps1.y); ctx.lineTo(ps2.x, ps2.y); ctx.lineTo(ps3.x, ps3.y); ctx.stroke(); ctx.setLineDash([]);
+
+            const mFloor = project3D({ x: mFK.tip.x, y: mFK.tip.y, z: 0 }, cx, cy, sc), ms1 = project3D(mFK.sh, cx, cy, sc), ms2 = project3D(mFK.elb, cx, cy, sc), ms3 = project3D(mFK.tip, cx, cy, sc);
+            ctx.strokeStyle = 'rgba(255,255,255,0.14)'; ctx.lineWidth = 1; ctx.setLineDash([2, 3]);
+            ctx.beginPath(); ctx.moveTo(ms3.x, ms3.y); ctx.lineTo(mFloor.x, mFloor.y); ctx.stroke(); ctx.setLineDash([]);
+            ctx.fillStyle = 'rgba(229,37,33,0.45)'; ctx.beginPath(); ctx.arc(mFloor.x, mFloor.y, 3, 0, Math.PI * 2); ctx.fill();
+
+            ctx.strokeStyle = '#687083'; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(ps0.x, ps0.y); ctx.lineTo(ms1.x, ms1.y); ctx.stroke();
+            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(ms1.x, ms1.y); ctx.lineTo(ms2.x, ms2.y); ctx.stroke();
+            ctx.strokeStyle = '#22c55e'; ctx.lineWidth = 3.6; ctx.beginPath(); ctx.moveTo(ms2.x, ms2.y); ctx.lineTo(ms3.x, ms3.y); ctx.stroke();
+
+            const gObj = JOINTS.find(j => j.id === 'G'), jawSpread = ((gObj ? gObj.val : 90) - 10) / 160 * 18 + 3;
+            const yawRad = (mUiX * Math.PI) / 180, rollRad = (mUiA * Math.PI) / 180;
+            const px = -Math.sin(yawRad) * Math.cos(rollRad) * jawSpread, py = Math.cos(yawRad) * Math.cos(rollRad) * jawSpread, pz = Math.sin(rollRad) * jawSpread;
+            const jL = project3D({ x: mFK.tip.x + px, y: mFK.tip.y + py, z: mFK.tip.z + pz }, cx, cy, sc), jR = project3D({ x: mFK.tip.x - px, y: mFK.tip.y - py, z: mFK.tip.z - pz }, cx, cy, sc);
+            ctx.strokeStyle = '#e52521'; ctx.lineWidth = 2.3; ctx.beginPath(); ctx.moveTo(jL.x, jL.y); ctx.lineTo(ms3.x, ms3.y); ctx.lineTo(jR.x, jR.y); ctx.stroke();
+
+            [[ps0, '#ef4444', 4.5], [ms1, '#38bdf8', 5], [ms2, '#22c55e', 4.5], [ms3, '#f59e0b', 4.5]].forEach(([p, col, r]) => { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.fill(); });
+            ctx.fillStyle = '#cdd3e0'; ctx.fillText(`J1:${mUiX.toFixed(0)}°  J2:${mUiY.toFixed(0)}°  J3:${mUiZ.toFixed(0)}°  J4:${mUiA.toFixed(0)}°`, 10, 16);
+          } else {
+            const padL = 48, padR = 14, padT = 24, padB = 22, pw = W - padL - padR, ph = H - padT - padB;
+            ctx.strokeStyle = '#161a24'; ctx.lineWidth = 1;
+            for (let i = 0; i <= 4; i++) { const gy = padT + (ph * i) / 4; ctx.beginPath(); ctx.moveTo(padL, gy); ctx.lineTo(padL + pw, gy); ctx.stroke(); }
+            for (let i = 0; i <= 6; i++) { const gx = padL + (pw * i) / 6; ctx.beginPath(); ctx.moveTo(gx, padT); ctx.lineTo(gx, padT + ph); ctx.stroke(); }
+
+            const tNow = telemetry.length ? telemetry[telemetry.length - 1].t : ((performance.now() - t0) / 1000);
+            const tStart = tNow - timeWindowSec;
+            const slice = telemetry.filter(pt => pt.t >= tStart - 0.15);
+            const ax = graphAxis;
+            const axCol = AXIS_COLORS[ax] || '#e52521';
+            const xOfT = t => padL + Math.max(0, Math.min(1, (t - tStart) / timeWindowSec)) * pw;
+
+            if (graphMode === 'workspace') {
+              ctx.fillStyle = '#8b93a6'; ctx.fillText(`-- Target`, padL, 15);
+              ctx.fillStyle = '#38bdf8'; ctx.fillText(`━━ Live Arm (Click/Drag to Reach)`, padL + 80, 15);
+              const scale = Math.min(pw / 440, ph / 350), origX = padL + pw * 0.30, origY = padT + ph - 10, shX = origX, shY = origY - ARM_GEOM.z0 * scale;
+              ctx.strokeStyle = 'rgba(56,189,248,0.20)'; ctx.setLineDash([3, 4]); ctx.beginPath(); ctx.arc(shX, shY, (ARM_GEOM.L1 + ARM_GEOM.L2) * scale, -Math.PI * 0.55, Math.PI * 0.42); ctx.stroke(); ctx.setLineDash([]);
+              ctx.strokeStyle = '#262b38'; ctx.beginPath(); ctx.moveTo(padL, origY); ctx.lineTo(padL + pw, origY); ctx.stroke();
+              const pFK = fk3D(0, pUiY, pUiZ), mFK = fk3D(0, mUiY, mUiZ);
+              ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 2; ctx.setLineDash([4, 4]);
+              ctx.beginPath(); ctx.moveTo(shX, shY); ctx.lineTo(origX + pFK.elb.r * scale, origY - pFK.elb.z * scale); ctx.lineTo(origX + pFK.tip.r * scale, origY - pFK.tip.z * scale); ctx.stroke(); ctx.setLineDash([]);
+              ctx.strokeStyle = '#687083'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(origX, origY); ctx.lineTo(shX, shY); ctx.stroke();
+              const elbX = origX + mFK.elb.r * scale, elbY = origY - mFK.elb.z * scale, tipX = origX + mFK.tip.r * scale, tipY = origY - mFK.tip.z * scale;
+              ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.moveTo(shX, shY); ctx.lineTo(elbX, elbY); ctx.lineTo(tipX, tipY); ctx.stroke();
+              [[origX, origY, '#ef4444'], [shX, shY, '#38bdf8'], [elbX, elbY, '#22c55e'], [tipX, tipY, '#f59e0b']].forEach(([jx, jy, c]) => { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(jx, jy, 4.5, 0, Math.PI * 2); ctx.fill(); });
+            } else if (graphMode === 'resistance') {
+              ctx.fillStyle = '#8b93a6'; ctx.fillText(`-- Expected Effort (${AXIS_NAMES[ax]})`, padL, 15);
+              ctx.fillStyle = axCol; ctx.fillText(`━━ Live Effort %`, padL + 210, 15);
+              ctx.fillStyle = '#70798f'; ctx.fillText('100%', 6, padT + 4); ctx.fillText(' 50%', 6, padT + ph / 2 + 3); ctx.fillText('  0%', 6, padT + ph);
+              if (slice.length >= 2) {
+                ctx.strokeStyle = '#70798f'; ctx.lineWidth = 1.4; ctx.setLineDash([5, 4]); ctx.beginPath();
+                slice.forEach((pt, i) => { const px = xOfT(pt.t), py = padT + ph - (pt.axes[ax].pLoad / 100) * ph; if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py); });
+                ctx.stroke(); ctx.setLineDash([]);
+                ctx.strokeStyle = axCol; ctx.lineWidth = 2.1; ctx.beginPath();
+                slice.forEach((pt, i) => { const px = xOfT(pt.t), py = padT + ph - (pt.axes[ax].mLoad / 100) * ph; if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py); });
+                ctx.stroke();
+                drawCrosshairByTime(ctx, slice, tStart, timeWindowSec, padL, padT, pw, ph, s => {
+                  const d = s.axes[ax];
+                  return [`${AXIS_NAMES[ax]} @ ${s.t.toFixed(1)}s`, `Effort: ${d.mLoad.toFixed(1)}% (Est ${d.pLoad.toFixed(1)}%)`, `Delta: ${(d.mLoad - d.pLoad >= 0 ? '+' : '') + (d.mLoad - d.pLoad).toFixed(1)}%`];
+                });
+              }
+            } else if (graphMode === 'trajectory') {
+              ctx.fillStyle = '#8b93a6'; ctx.fillText(`-- Target (${AXIS_NAMES[ax]})`, padL, 15);
+              ctx.fillStyle = axCol; ctx.fillText(`━━ Live Angle (°)`, padL + 175, 15);
+              let minV = -30, maxV = 30;
+              slice.forEach(pt => { minV = Math.min(minV, pt.axes[ax].pPos, pt.axes[ax].mPos); maxV = Math.max(maxV, pt.axes[ax].pPos, pt.axes[ax].mPos); });
+              const ps = Math.max(12, (maxV - minV) * 0.16); minV -= ps; maxV += ps;
+              const yOf = v => padT + ph - ((v - minV) / (maxV - minV)) * ph;
+              ctx.fillStyle = '#70798f'; ctx.fillText(`${Math.round(maxV)}°`, 4, padT + 4); ctx.fillText(`${Math.round((maxV + minV) / 2)}°`, 4, padT + ph / 2 + 3); ctx.fillText(`${Math.round(minV)}°`, 4, padT + ph);
+              if (slice.length >= 2) {
+                ctx.strokeStyle = '#8b93a6'; ctx.lineWidth = 1.4; ctx.setLineDash([5, 4]); ctx.beginPath();
+                slice.forEach((pt, i) => { const px = xOfT(pt.t), py = yOf(pt.axes[ax].pPos); if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py); });
+                ctx.stroke(); ctx.setLineDash([]);
+                ctx.strokeStyle = axCol; ctx.lineWidth = 2.1; ctx.beginPath();
+                slice.forEach((pt, i) => { const px = xOfT(pt.t), py = yOf(pt.axes[ax].mPos); if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py); });
+                ctx.stroke();
+                drawCrosshairByTime(ctx, slice, tStart, timeWindowSec, padL, padT, pw, ph, s => {
+                  const d = s.axes[ax];
+                  return [`${AXIS_NAMES[ax]} @ ${s.t.toFixed(1)}s`, `Live: ${d.mPos.toFixed(1)}°`, `Target: ${d.pPos.toFixed(1)}°`];
+                });
+              }
+            } else if (graphMode === 'velocity') {
+              let maxV = Math.max(60, getSpeedDegSec() * 1.2);
+              slice.forEach(pt => { maxV = Math.max(maxV, pt.axes[ax].pVel * 1.1, pt.axes[ax].mVel * 1.1); });
+              ctx.fillStyle = '#8b93a6'; ctx.fillText(`-- Target Speed (${AXIS_NAMES[ax]})`, padL, 15);
+              ctx.fillStyle = axCol; ctx.fillText(`━━ Live Speed (°/s)`, padL + 205, 15);
+              ctx.fillStyle = '#70798f'; ctx.fillText(`${Math.round(maxV)}`, 6, padT + 4); ctx.fillText('0 °/s', 6, padT + ph);
+              if (slice.length >= 2) {
+                ctx.strokeStyle = '#8b93a6'; ctx.lineWidth = 1.4; ctx.setLineDash([5, 4]); ctx.beginPath();
+                slice.forEach((pt, i) => { const px = xOfT(pt.t), py = padT + ph - Math.min(1, pt.axes[ax].pVel / maxV) * ph; if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py); });
+                ctx.stroke(); ctx.setLineDash([]);
+                ctx.strokeStyle = axCol; ctx.lineWidth = 2.1; ctx.beginPath();
+                slice.forEach((pt, i) => { const px = xOfT(pt.t), py = padT + ph - Math.min(1, pt.axes[ax].mVel / maxV) * ph; if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py); });
+                ctx.stroke();
+                drawCrosshairByTime(ctx, slice, tStart, timeWindowSec, padL, padT, pw, ph, s => {
+                  const d = s.axes[ax];
+                  return [`${AXIS_NAMES[ax]} @ ${s.t.toFixed(1)}s`, `Live: ${d.mVel.toFixed(1)} °/s`, `Target: ${d.pVel.toFixed(1)} °/s`];
+                });
+              }
+            } else if (graphMode === 'multiaxis') {
+              const styles = [
+                { ax: 'X', col: AXIS_COLORS.X, lbl: 'J1 Base' },
+                { ax: 'Y', col: AXIS_COLORS.Y, lbl: 'J2 Shldr' },
+                { ax: 'Z', col: AXIS_COLORS.Z, lbl: 'J3 Elbow' },
+                { ax: 'A', col: AXIS_COLORS.A, lbl: 'J4 Wrist' }
+              ];
+              styles.forEach((s, i) => { ctx.fillStyle = s.col; ctx.fillText(`━━ ${s.lbl}`, padL + i * 86, 15); });
+              let minV = -30, maxV = 30;
+              slice.forEach(pt => ['X', 'Y', 'Z', 'A'].forEach(k => { minV = Math.min(minV, pt.axes[k].mPos); maxV = Math.max(maxV, pt.axes[k].mPos); }));
+              const ps = Math.max(12, (maxV - minV) * 0.16); minV -= ps; maxV += ps;
+              const yOf = v => padT + ph - ((v - minV) / (maxV - minV)) * ph;
+              ctx.fillStyle = '#70798f'; ctx.fillText(`${Math.round(maxV)}°`, 4, padT + 4); ctx.fillText(`${Math.round(minV)}°`, 4, padT + ph);
+              if (slice.length >= 2) {
+                styles.forEach(s => {
+                  ctx.strokeStyle = s.col; ctx.lineWidth = 1.9; ctx.beginPath();
+                  slice.forEach((pt, i) => { const px = xOfT(pt.t), py = yOf(pt.axes[s.ax].mPos); if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py); });
+                  ctx.stroke();
+                });
+                drawCrosshairByTime(ctx, slice, tStart, timeWindowSec, padL, padT, pw, ph, s => [
+                  `Time: ${s.t.toFixed(1)}s`,
+                  `J1: ${s.axes.X.mPos.toFixed(0)}°   J2: ${s.axes.Y.mPos.toFixed(0)}°`,
+                  `J3: ${s.axes.Z.mPos.toFixed(0)}°   J4: ${s.axes.A.mPos.toFixed(0)}°`
+                ]);
+              }
+            }
+            ctx.fillStyle = '#555d70';
+            ctx.fillText(`-${timeWindowSec}s`, padL, H - 5);
+            ctx.fillText('Now', padL + pw - 22, H - 5);
           }
+          ctx.restore();
         }
       }
-      ctx.restore();
       requestAnimationFrame(drawTelemetryCanvas);
     }
 
@@ -2632,7 +3197,7 @@
     function saveApp() {
       const name = document.getElementById('appName').value.trim();
       let gcode = document.getElementById('appSteps').value.trim();
-      if (!name) { alert('Enter a routine name.'); return; }
+      if (!name) { alert('Please enter a name for this routine.'); return; }
       if (!gcode) { if (teachWaypoints.length) promoteStripToEditor(); else recordKeyframe(); gcode = document.getElementById('appSteps').value.trim(); }
       apps.unshift({ id: 'app-' + Date.now(), name, gcode });
       document.getElementById('appName').value = ''; document.getElementById('appSteps').value = '';
@@ -2648,9 +3213,9 @@
         for (let idx = 0; idx < lines.length; idx++) {
           if (routineAbort) break;
           const clean = lines[idx].split(';')[0].trim();
-          document.getElementById('routineStatusTxt').textContent = `${app.name} [${idx + 1}/${lines.length}]`;
+          document.getElementById('routineStatusTxt').textContent = `${app.name} — Step ${idx + 1} of ${lines.length}`;
           if (writer) await sendAndWait(clean);
-          else { interceptProjectedGcode(clean); await new Promise(r => setTimeout(r, 300)); }
+          else { interceptProjectedGcode(clean); await new Promise(r => setTimeout(r, 320)); }
         }
       } while (loop && !routineAbort);
       document.getElementById('routineStatusRow').style.display = 'none';
@@ -2664,12 +3229,12 @@
         const div = document.createElement('div');
         div.className = 'routine-item';
         div.innerHTML = `
-          <div><div class="routine-title">${app.name}</div><div class="routine-sub">${app.gcode.split('\n').length} LINES</div></div>
+          <div><div class="routine-title">${app.name}</div><div class="routine-sub">${app.gcode.split('\n').length} G-code commands</div></div>
           <div class="row" style="gap:4px;">
             <button class="xs primary" onclick="runApp('${app.id}', false)">Run</button>
             <button class="xs" onclick="runApp('${app.id}', true)">Loop</button>
             <button class="xs" onclick="loadAppToEditor('${app.id}')">Edit</button>
-            <button class="xs" onclick="deleteApp('${app.id}')">Del</button>
+            <button class="xs" onclick="deleteApp('${app.id}')">Delete</button>
           </div>
         `;
         list.appendChild(div);
@@ -2693,11 +3258,15 @@
             if (p.gearboxes) { gearboxes = p.gearboxes; saveGearboxes(); renderGearboxes(); }
             if (Array.isArray(p.joints)) { p.joints.forEach(saved => { const j = JOINTS.find(x => x.id === saved.id); if (j) { j.min = saved.min; j.max = saved.max; j.invert = !!saved.invert; } }); saveJointCfg(); renderLimitsSetup(); renderJoints(); }
           }
-        } catch { alert('Invalid JSON.'); }
+          log('Restored Studio settings and routines from backup');
+        } catch { alert('Invalid backup JSON file.'); }
       };
       r.readAsText(file);
     }
 
+    // =========================================================================
+    // VERSION BADGE & RELEASE BANNER
+    // =========================================================================
     function initVersionBadge() {
       const pill = document.getElementById('versionPill');
       const banner = document.getElementById('updateBanner');
@@ -2710,12 +3279,12 @@
       }
       if (txt) {
         txt.textContent = isNew
-          ? (prev ? `UPDATED ${prev} → ${APP_VERSION} — ${APP_BUILD_NOTE}` : `NEW BUILD ${APP_VERSION} — ${APP_BUILD_NOTE}`)
-          : `STUDIO ${APP_VERSION} — ${APP_BUILD_NOTE}`;
+          ? (prev ? `Updated ${prev} → ${APP_VERSION}: ${APP_BUILD_NOTE}` : `Studio ${APP_VERSION}: ${APP_BUILD_NOTE}`)
+          : `Studio ${APP_VERSION} — ${APP_BUILD_NOTE}`;
       }
       if (isNew && banner) banner.classList.add('show');
       localStorage.setItem('ender_arm_last_seen_ver', APP_VERSION);
-      log(`STUDIO ${APP_VERSION} READY — ${APP_BUILD_NOTE}`);
+      log(`Studio ${APP_VERSION} ready — ${APP_BUILD_NOTE}`);
     }
     function toggleVersionBanner() {
       const banner = document.getElementById('updateBanner');
@@ -2731,6 +3300,7 @@
     initVersionBadge();
     syncSoftLimBtns();
     renderLimitsSetup();
+    renderJointStatsSkeleton();
     renderGearboxes();
     renderWaypoints();
     renderApps();
