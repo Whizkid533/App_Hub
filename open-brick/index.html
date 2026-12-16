@@ -34,9 +34,9 @@
         </div>
       </div>
       <div class="topbar-actions">
-        <button class="btn btn-sync btn-sm" id="btn-sync-iphone" title="Sync settings to iOS Shortcuts state.json">
+        <a href="shortcuts://run-shortcut?name=OpenBrick%20Sync&input=text&text=init" class="btn btn-sync btn-sm" id="btn-sync-iphone" style="text-decoration:none" title="Sync settings to iOS Shortcuts">
           ⇄ Sync iPhone
-        </button>
+        </a>
         <a href="../index.html" class="btn btn-ghost btn-sm hub-link">← Hub</a>
       </div>
     </header>
@@ -351,12 +351,12 @@
               <div class="wizard-body">
                 <p>In Apple's <strong>Shortcuts</strong> app, tap <code>+</code> and name the shortcut <strong><code>OpenBrick Sync</code></strong>:</p>
                 <ol>
-                  <li>Tap <strong>Apps $\rightarrow$ Files</strong> $\rightarrow$ add <strong>Save File</strong>: set it to save <code>Shortcut Input</code>, tap <code>(&gt;)</code>, turn <strong>Ask Where to Save OFF</strong>, set Subpath to <code>OpenBrick/state.json</code>, and turn <strong>Overwrite If File Exists ON</strong>.</li>
+                  <li>Tap <strong>Apps $\rightarrow$ Files</strong> $\rightarrow$ add <strong>Save File</strong>: set it to save <code>Shortcut Input</code>, tap <code>(&gt;)</code>, turn <strong>Ask Where to Save OFF</strong>, set Subpath to <code>openbrick_rules.txt</code> (no subfolder needed!), and turn <strong>Overwrite If File Exists ON</strong>.</li>
                   <li>Tap <strong>Categories $\rightarrow$ Scripting</strong> $\rightarrow$ add <strong>Show Notification</strong> (<code>"OpenBrick Synced!"</code>).</li>
-                  <li><em>(Optional Emergency Unlock Shortcut):</em> Create a 3-block shortcut named <strong><code>OpenBrick Emergency</code></strong>: <strong>Text</strong> (<code>UNLOCKED</code>) $\rightarrow$ <strong>Save File</strong> to <code>OpenBrick/locked.txt</code> (Overwrite ON) $\rightarrow$ <strong>Set Focus</strong> <code>OpenBrick</code> to <strong>Off</strong>.</li>
+                  <li><em>(Optional Emergency Unlock Shortcut):</em> Create a 3-block shortcut named <strong><code>OpenBrick Emergency</code></strong>: <strong>Text</strong> (<code>UNLOCKED</code>) $\rightarrow$ <strong>Save File</strong> to <code>openbrick_lock.txt</code> (Overwrite ON) $\rightarrow$ <strong>Set Focus</strong> <code>OpenBrick</code> to <strong>Off</strong>.</li>
                 </ol>
                 <div class="wizard-actions">
-                  <button class="btn btn-outline btn-xs" id="btn-copy-path">Copy Path: OpenBrick/state.json</button>
+                  <button class="btn btn-outline btn-xs" id="btn-copy-path">Copy Name: openbrick_rules.txt</button>
                   <button class="btn btn-outline btn-xs" id="btn-download-state">Download Starter state.json</button>
                   <button class="btn btn-primary btn-xs" id="btn-test-sync-wizard">⇄ Run OpenBrick Sync Now</button>
                 </div>

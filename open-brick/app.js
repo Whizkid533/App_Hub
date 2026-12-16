@@ -180,22 +180,43 @@ function buildShortcutsStatePayload() {
 }
 
 /**
- * Sends your active profile's blocklist to Apple's Shortcuts app (`OpenBrick Sync`),
- * which saves it straight to `Shortcuts/OpenBrick/state.json` in 1 single block!
+ * Builds the exact `shortcuts://run-shortcut` URL for your current profile rules.
+ * Using a real `<a href="shortcuts://...">` link makes it work in BOTH Chrome and Safari on iOS!
  */
-function syncConfigToIphone() {
-  if (state.isBricked) {
-    showToast("🧱 Locked! Unbrick physically before syncing rule changes.");
-    return;
-  }
-  const payloadText = JSON.stringify(buildShortcutsStatePayload(), null, 2);
-  const url =
+function getSyncShortcutHref() {
+  const payloadText = JSON.stringify(buildShortcutsStatePayload());
+  return (
     "shortcuts://run-shortcut?name=" +
     encodeURIComponent("OpenBrick Sync") +
     "&input=text&text=" +
-    encodeURIComponent(payloadText);
-  showToast("Opening iOS Shortcuts to save OpenBrick/state.json...");
-  window.location.href = url;
+    encodeURIComponent(payloadText)
+  );
+}
+
+function updateSyncLinksHref() {
+  const syncAnchor = document.getElementById("btn-sync-iphone");
+  if (!syncAnchor) return;
+  if (state.isBricked) {
+    syncAnchor.removeAttribute("href");
+  } else {
+    syncAnchor.setAttribute("href", getSyncShortcutHref());
+  }
+}
+
+function syncConfigToIphone(e) {
+  if (state.isBricked) {
+    if (e) e.preventDefault();
+    showToast("🧱 Locked! Unbrick physically before syncing rule changes.");
+    return;
+  }
+  const href = getSyncShortcutHref();
+  const syncAnchor = document.getElementById("btn-sync-iphone");
+  if (syncAnchor) syncAnchor.setAttribute("href", href);
+  showToast("Opening iOS Shortcuts...");
+  // If clicked from a <button> (not the <a> tag itself), navigate explicitly
+  if (!e || e.currentTarget?.tagName !== "A") {
+    window.location.href = href;
+  }
 }
 
 /**
@@ -649,6 +670,7 @@ function renderAll() {
   renderProfilesTab();
   renderBricksAndSchedulesTab();
   renderSetupWizardDynamicBoxes();
+  updateSyncLinksHref();
 }
 
 // ==================== 4. EMERGENCY UNBRICK (60s HOLD + MINDFUL TYPING) ====================
@@ -948,8 +970,8 @@ function bindEvents() {
 
   // Setup Wizard Helpers
   document.getElementById("btn-copy-path").addEventListener("click", () => {
-    navigator.clipboard?.writeText("OpenBrick/state.json");
-    showToast("Copied path: OpenBrick/state.json");
+    navigator.clipboard?.writeText("openbrick_rules.txt");
+    showToast("Copied filename: openbrick_rules.txt");
   });
 
   document.getElementById("btn-download-state").addEventListener("click", () => {

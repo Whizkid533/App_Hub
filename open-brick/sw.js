@@ -8,7 +8,7 @@
  * Airplane Mode or when Safari itself is blocked by Strict Mode!
  */
 
-const CACHE_NAME = "openbrick-pwa-v2";
+const CACHE_NAME = "openbrick-pwa-v3";
 const ASSETS_TO_CACHE = [
   "./",
   "./index.html",
