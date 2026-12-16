@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <!--
+    LEARNING NOTE (HTML <head>):
+    These meta tags tell iOS Safari that when you tap "Share -> Add to Home Screen",
+    this website should open full-screen like a real native iPhone app (standalone mode),
+    separate from the regular Safari browser!
+  -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="OpenBrick" />
+  <meta name="theme-color" content="#0e1013" />
+  <title>OpenBrick — Physical NFC Focus Controller</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- ==================== TOP HEADER BAR ==================== -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <span class="b-long"></span><span class="b-short accent"></span>
+          <span class="b-short"></span><span class="b-long"></span>
+        </div>
+        <div>
+          <h1 class="brand-title">OpenBrick</h1>
+          <p class="brand-sub" id="header-sync-sub">Physical NFC Screen-Time Blocker</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn btn-sync btn-sm" id="btn-sync-iphone" title="Sync settings to iOS Shortcuts state.json">
+          ⇄ Sync iPhone
+        </button>
+        <a href="../index.html" class="btn btn-ghost btn-sm hub-link">← Hub</a>
+      </div>
+    </header>
+
+    <!-- Toast banner for instant feedback -->
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+    <!-- ==================== MAIN TAB VIEWS ==================== -->
+    <main class="main-content">
+
+      <!-- TAB 1: DASHBOARD (Live Status, Tactile Brick Card, Timer & Analytics) -->
+      <section class="tab-panel active" id="tab-dashboard" aria-label="Brick Dashboard">
+        <div class="hero-card" id="hero-status-card">
+          <div class="status-pill-row">
+            <span class="status-pill" id="status-pill">
+              <span class="led-dot" id="status-led"></span>
+              <span id="status-label">UNBRICKED</span>
+            </span>
+            <span class="tag-badge" id="locked-by-badge">Ready to Tap</span>
+          </div>
+
+          <!-- Visual 3D-Printed Chamfered Brick Illustration -->
+          <div class="physical-brick-Stage">
+            <div class="brick-3d" id="visual-brick" role="img" aria-label="3D Printed OpenBrick">
+              <div class="brick-emblem">
+                <span class="em-bar em-long"></span>
+                <span class="em-bar em-short"></span>
+                <span class="em-bar em-short"></span>
+                <span class="em-bar em-long"></span>
+              </div>
+              <span class="brick-nfc-ring"></span>
+            </div>
+          </div>
+
+          <!-- Live Stopwatch when Bricked / Ready message when Unbricked -->
+          <div class="timer-display" id="live-timer">00:00:00</div>
+          <p class="hero-caption" id="hero-caption">
+            Choose a Focus Profile below, then tap the top of your iPhone to your 3D-printed OpenBrick.
+          </p>
+
+          <!-- Profile Quick-Selector (disabled while Bricked so you can't weaken rules mid-lock!) -->
+          <div class="staged-selector-wrap">
+            <label for="select-staged-profile" class="field-label">Active / Next Focus Profile</label>
+            <select id="select-staged-profile" class="input-select"></select>
+          </div>
+
+          <!-- Active Protection Summary Chips -->
+          <div class="protection-chips" id="active-protection-chips"></div>
+
+          <!-- Action Row: Test Tap (for browser preview) + Emergency Unbrick (when Bricked) -->
+          <div class="hero-actions">
+            <button class="btn btn-primary" id="btn-simulate-tap">
+              🛜 Simulate NFC Tap (Preview)
+            </button>
+            <button class="btn btn-danger hidden" id="btn-open-emergency">
+              🚨 Emergency Unbrick (<span id="emerg-count-inline">5</span> left)
+            </button>
+          </div>
+        </div>
+
+        <!-- Focus Metrics Grid -->
+        <div class="stats-grid">
+          <div class="stat-card">
+            <span class="stat-label">Focus Streak</span>
+            <strong class="stat-value"><span id="stat-streak">0</span> days</strong>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Time Reclaimed</span>
+            <strong class="stat-value" id="stat-total-time">0m</strong>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Sessions</span>
+            <strong class="stat-value" id="stat-sessions">0</strong>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Emergency Left</span>
+            <strong class="stat-value"><span id="stat-emergency">5</span> / 5</strong>
+          </div>
+        </div>
+
+        <!-- Recent Bricked Sessions Log -->
+        <div class="card">
+          <div class="card-header">
+            <h2>Recent Focus Sessions</h2>
+            <button class="btn btn-ghost btn-xs" id="btn-clear-history">Clear</button>
+          </div>
+          <ul class="history-list" id="history-list"></ul>
+        </div>
+      </section>
+
+      <!-- TAB 2: PROFILES, APPS, WEBSITES & STRICT MODE -->
+      <section class="tab-panel" id="tab-profiles" aria-label="Focus Profiles and Website Blocking">
+        <div class="lock-guard-banner hidden" id="profiles-lock-banner">
+          🧱 <strong>Phone is Currently Bricked:</strong> Profile rules &amp; Strict Mode cannot be weakened until you tap your physical Brick.
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Focus Profiles</h2>
+              <p class="card-sub">Configure which apps, websites, and Strict Mode rules apply to each mode.</p>
+            </div>
+            <button class="btn btn-outline btn-sm" id="btn-new-profile">+ New Profile</button>
+          </div>
+
+          <div class="profile-pills" id="profile-pills"></div>
+
+          <!-- Selected Profile Editor Form -->
+          <div class="profile-editor" id="profile-editor">
+            <div class="form-row-2">
+              <div>
+                <label class="field-label" for="prof-name">Profile Name</label>
+                <input type="text" id="prof-name" class="input-text" placeholder="e.g., Deep Focus" />
+              </div>
+              <div>
+                <label class="field-label" for="prof-focus-mode">iOS Focus Mode Name</label>
+                <input type="text" id="prof-focus-mode" class="input-text" placeholder="OpenBrick" />
+              </div>
+            </div>
+
+            <!-- Strict Mode Toggle -->
+            <div class="toggle-row">
+              <div>
+                <strong>Strict Mode (Anti-Cheat)</strong>
+                <p class="muted-sm">Locks iPhone <code>Settings</code> &amp; guards <code>Shortcuts</code> while Bricked so automations and DNS cannot be turned off.</p>
+              </div>
+              <input type="checkbox" id="prof-strict" class="toggle-switch" />
+            </div>
+
+            <!-- Blocked Apps Grid -->
+            <div class="subsection">
+              <div class="subsection-head">
+                <h3>Blocked iOS Apps</h3>
+                <span class="badge-count" id="blocked-apps-count">0 blocked</span>
+              </div>
+              <p class="muted-sm">Tap apps to toggle blocking when this profile is active (matches iOS 18+ <code>Get Current App</code>).</p>
+              <div class="chip-selector-grid" id="app-presets-grid"></div>
+              <div class="inline-add-row">
+                <input type="text" id="input-custom-app" class="input-text" placeholder="Add exact iOS app name (e.g., Clash Royale)" />
+                <button class="btn btn-outline btn-sm" id="btn-add-custom-app">Add App</button>
+              </div>
+            </div>
+
+            <!-- Website & Browser Blocking -->
+            <div class="subsection">
+              <div class="subsection-head">
+                <h3>Website &amp; Browser Blocking</h3>
+                <span class="badge-count" id="blocked-sites-count">0 sites</span>
+              </div>
+
+              <div class="toggle-row compact">
+                <div>
+                  <strong>Option A: Block Whole Browsers (<code>Safari</code> &amp; <code>Chrome</code>)</strong>
+                  <p class="muted-sm">Simplest zero-setup mode. Your standalone Home Screen OpenBrick app stays accessible!</p>
+                </div>
+                <input type="checkbox" id="prof-block-browsers" class="toggle-switch" />
+              </div>
+
+              <p class="muted-sm" style="margin-top:0.75rem">
+                <strong>Option B: Selective Websites (Keep Safari Open via Free NextDNS Switch)</strong> — Choose specific distracting domains/services to block at the DNS network level across Safari, Chrome, and in-app links:
+              </p>
+              <div class="chip-selector-grid" id="site-presets-grid"></div>
+              <div class="inline-add-row">
+                <input type="text" id="input-custom-site" class="input-text" placeholder="Add domain (e.g., news.ycombinator.com)" />
+                <button class="btn btn-outline btn-sm" id="btn-add-custom-site">Add Site</button>
+              </div>
+            </div>
+
+            <div class="editor-footer">
+              <button class="btn btn-ghost btn-sm text-danger" id="btn-delete-profile">Delete Profile</button>
+              <button class="btn btn-primary btn-sm" id="btn-save-sync-profile">Save &amp; Sync to iPhone</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Optional Local-Only NextDNS Connection Card -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Optional: Free NextDNS Website Switch</h2>
+              <p class="card-sub">Stored strictly on your own iPhone (never sent to GitHub). Lets your NFC Brick toggle specific websites on Wi-Fi &amp; 5G while keeping Safari open.</p>
+            </div>
+            <input type="checkbox" id="nextdns-enabled" class="toggle-switch" />
+          </div>
+          <div id="nextdns-fields" class="form-row-2 hidden">
+            <div>
+              <label class="field-label" for="nextdns-profile-id">NextDNS Profile ID (6 chars)</label>
+              <input type="text" id="nextdns-profile-id" class="input-text" placeholder="e.g., a1b2c3" autocomplete="off" />
+            </div>
+            <div>
+              <label class="field-label" for="nextdns-api-key">NextDNS API Key (Local Only)</label>
+              <input type="password" id="nextdns-api-key" class="input-text" placeholder="Stored only on this device" autocomplete="off" />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: PHYSICAL BRICKS (MULTI-TAG) & AUTO-BRICK SCHEDULES -->
+      <section class="tab-panel" id="tab-bricks" aria-label="Physical NFC Bricks and Schedules">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Physical NFC Bricks (Multi-Tag)</h2>
+              <p class="card-sub">Assign different 3D-printed NFC stickers/blocks to different rooms or profiles.</p>
+            </div>
+          </div>
+
+          <div class="toggle-row">
+            <div>
+              <strong>Require Same Physical Brick to Unbrick</strong>
+              <p class="muted-sm">If enabled, locking your phone on the Kitchen Brick means your Desk Brick cannot unlock it—forcing you to walk back to the Kitchen!</p>
+            </div>
+            <input type="checkbox" id="chk-same-tag-only" class="toggle-switch" />
+          </div>
+
+          <div id="tags-list" class="stack-list"></div>
+
+          <div class="subsection">
+            <h3>Register Another Physical NFC Brick</h3>
+            <div class="form-row-2">
+              <div>
+                <label class="field-label" for="new-tag-name">Brick Nickname</label>
+                <input type="text" id="new-tag-name" class="input-text" placeholder="e.g., Fridge Brick" />
+              </div>
+              <div>
+                <label class="field-label" for="new-tag-room">Location / Room</label>
+                <input type="text" id="new-tag-room" class="input-text" placeholder="e.g., Kitchen" />
+              </div>
+            </div>
+            <div class="form-row-2" style="margin-top:0.5rem">
+              <div>
+                <label class="field-label" for="new-tag-behavior">When Tapped to Lock</label>
+                <select id="new-tag-behavior" class="input-select">
+                  <option value="use_staged">Use Dashboard's Selected Profile</option>
+                  <option value="force_profile">Always Lock Into Specific Profile</option>
+                  <option value="unlock_only">Unlock-Only Brick (Exit Station)</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label" for="new-tag-profile">Assigned Profile</label>
+                <select id="new-tag-profile" class="input-select"></select>
+              </div>
+            </div>
+            <button class="btn btn-outline btn-sm" id="btn-add-tag" style="margin-top:0.75rem">+ Register Physical Brick</button>
+          </div>
+        </div>
+
+        <!-- Scheduled Auto-Brick -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Scheduled Auto-Brick</h2>
+              <p class="card-sub">Automatically lock your phone at a set time—requiring a physical NFC tap to unlock!</p>
+            </div>
+          </div>
+
+          <div id="schedules-list" class="stack-list"></div>
+
+          <div class="subsection">
+            <h3>Add Auto-Brick Schedule</h3>
+            <div class="form-row-3">
+              <div>
+                <label class="field-label" for="new-sched-label">Label</label>
+                <input type="text" id="new-sched-label" class="input-text" placeholder="e.g., Bedtime Lock" />
+              </div>
+              <div>
+                <label class="field-label" for="new-sched-time">Lock Time</label>
+                <input type="time" id="new-sched-time" class="input-text" value="22:30" />
+              </div>
+              <div>
+                <label class="field-label" for="new-sched-profile">Profile</label>
+                <select id="new-sched-profile" class="input-select"></select>
+              </div>
+            </div>
+            <button class="btn btn-outline btn-sm" id="btn-add-schedule" style="margin-top:0.75rem">+ Add Schedule</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: INTERACTIVE IPHONE SETUP WIZARD & 3D PRINT SPECS -->
+      <section class="tab-panel" id="tab-setup" aria-label="iPhone Setup Wizard and 3D Print Guide">
+        <div class="card">
+          <h2>3-Minute iPhone Setup Wizard ($0 Dev Fee)</h2>
+          <p class="card-sub">Follow these 5 visual steps once on your iPhone to connect this Web App to your 3D-printed NFC Brick.</p>
+
+          <div class="wizard-steps">
+            <details class="wizard-step" open>
+              <summary><strong>Step 1:</strong> Install This App to Your iPhone Home Screen</summary>
+              <div class="wizard-body">
+                <ol>
+                  <li>Open this page in <strong>Safari</strong> on your iPhone.</li>
+                  <li>Tap the <strong>Share</strong> icon (square with upward arrow) at the bottom of Safari.</li>
+                  <li>Scroll down and tap <strong>Add to Home Screen</strong> $\rightarrow$ <strong>Add</strong>.</li>
+                </ol>
+                <p class="muted-sm">Why: Installing to your Home Screen lets OpenBrick run full-screen offline—even when Safari itself is blocked!</p>
+              </div>
+            </details>
+
+            <details class="wizard-step">
+              <summary><strong>Step 2:</strong> Create the <code>OpenBrick</code> iOS Focus Mode (Mutes Notifications)</summary>
+              <div class="wizard-body">
+                <ol>
+                  <li>Open iPhone <strong>Settings $\rightarrow$ Focus $\rightarrow$ <code>+</code> $\rightarrow$ Custom</strong>.</li>
+                  <li>Name it exactly <code>OpenBrick</code>.</li>
+                  <li>Under <strong>Apps $\rightarrow$ Silence Notifications From</strong>, select your distracting apps so notifications stay completely hidden while Bricked.</li>
+                </ol>
+              </div>
+            </details>
+
+            <details class="wizard-step">
+              <summary><strong>Step 3:</strong> Create <code>OpenBrick Sync</code> &amp; Initialize <code>state.json</code></summary>
+              <div class="wizard-body">
+                <p>In Apple's <strong>Shortcuts</strong> app, tap <code>+</code> and name the shortcut <strong><code>OpenBrick Sync</code></strong>:</p>
+                <ol>
+                  <li>Add <strong>Get Dictionary from Input</strong> (from <code>Shortcut Input</code>).</li>
+                  <li>Add <strong>Get Dictionary Value</strong> for key <code>mode</code>.</li>
+                  <li><strong>If</strong> <code>Dictionary Value</code> is <code>emergency_unbrick</code>: read <code>OpenBrick/state.json</code>, set <code>isBricked = False</code>, save back to <code>OpenBrick/state.json</code> (Overwrite ON), and <strong>Set Focus</strong> <code>OpenBrick</code> to <strong>Off</strong>.</li>
+                  <li><strong>Otherwise</strong>: <strong>Get Dictionary Value</strong> for key <code>state</code> $\rightarrow$ <strong>Save File</strong> to folder <code>Shortcuts</code> at subpath <code>OpenBrick/state.json</code> (toggle <strong>Overwrite If File Exists: ON</strong>).</li>
+                </ol>
+                <div class="wizard-actions">
+                  <button class="btn btn-outline btn-xs" id="btn-copy-path">Copy Path: OpenBrick/state.json</button>
+                  <button class="btn btn-outline btn-xs" id="btn-download-state">Download Starter state.json</button>
+                  <button class="btn btn-primary btn-xs" id="btn-test-sync-wizard">⇄ Run OpenBrick Sync Now</button>
+                </div>
+              </div>
+            </details>
+
+            <details class="wizard-step">
+              <summary><strong>Step 4:</strong> Pair Your 3D-Printed NFC Brick (<code>OpenBrick NFC</code>)</summary>
+              <div class="wizard-body">
+                <p>Create shortcut <strong><code>OpenBrick NFC</code></strong>: reads <code>OpenBrick/state.json</code>, flips <code>isBricked</code> between <code>True</code> and <code>False</code>, toggles Focus <code>OpenBrick</code>, and vibrates.</p>
+                <p>Then bind your physical sticker(s) in <strong>Shortcuts $\rightarrow$ Automation $\rightarrow$ <code>+</code> $\rightarrow$ NFC</strong> (set to <strong>Run Immediately</strong>, Notify Off):</p>
+                <div class="code-box" id="wizard-tag-ids"></div>
+              </div>
+            </details>
+
+            <details class="wizard-step">
+              <summary><strong>Step 5:</strong> Activate App Enforcer + Focus Watchdog</summary>
+              <div class="wizard-body">
+                <ol>
+                  <li><strong>App Watcher:</strong> Automation $\rightarrow$ <code>App</code> $\rightarrow$ <code>Is Opened</code> $\rightarrow$ <strong>Run Immediately</strong>. Select all your watched apps below (plus <code>Settings</code> &amp; <code>Shortcuts</code> for Strict Mode) and point it to <strong><code>OpenBrick Enforcer</code></strong> (uses iOS 18+ <code>Get Current App</code> $\rightarrow$ <code>Go to Home Screen</code>; adds a <code>1s</code> wait on <code>Shortcuts</code> so Emergency Unbricks still pass!).</li>
+                  <li><strong>Control Center Watchdog:</strong> Automation $\rightarrow$ <code>OpenBrick</code> Focus $\rightarrow$ <strong>When Turning Off</strong> $\rightarrow$ <strong>Run Immediately</strong>: if <code>isBricked == True</code> in <code>state.json</code>, immediately turn <code>OpenBrick</code> Focus back <strong>ON</strong>!</li>
+                </ol>
+                <p class="field-label" style="margin-top:0.5rem">Apps to check in your single "App Is Opened" trigger:</p>
+                <div class="code-box" id="wizard-union-apps"></div>
+              </div>
+            </details>
+          </div>
+        </div>
+
+        <!-- Bambu Lab X2D Prototype Hardware Quick-Reference Card -->
+        <div class="card">
+          <h2>Bambu Lab X2D Prototype Print Reference</h2>
+          <ul class="spec-list">
+            <li><strong>Dimensions:</strong> <code>50.0 × 50.0 × 12.0 mm</code> chamfered block (smooth back, <code>10.38 mm</code> RF metal standoff)</li>
+            <li><strong>Slicer Preset:</strong> <code>Bambu Lab X2D</code> • <code>0.6 mm HF Nozzle</code> • <code>Generic PLA</code> • <code>0.18 mm Balanced Quality</code> • <strong>Supports OFF</strong></li>
+            <li><strong>Orientation:</strong> Print <strong>Front-Face Down</strong> on the Textured PEI plate (flush emblem on Layers 1–3)</li>
+            <li><strong>NFC Sticker Pause:</strong> Right-click <strong>Layer 10 (<code>Z = 1.80 mm</code>)</strong> in Bambu Studio Preview $\rightarrow$ <strong>Add Pause</strong>. Peel &amp; stick your <code>25 mm</code> NFC sticker flat onto the warm center pocket, test-scan with your iPhone, and tap Resume!</li>
+          </ul>
+        </div>
+      </section>
+    </main>
+
+    <!-- ==================== EMERGENCY UNBRICK HIGH-FRICTION MODAL ==================== -->
+    <div class="modal-backdrop hidden" id="emergency-modal" role="dialog" aria-modal="true" aria-labelledby="emerg-title">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h2 id="emerg-title">🚨 Emergency Unbrick Vault</h2>
+          <button class="btn btn-ghost btn-xs" id="btn-close-emergency">✕ Close</button>
+        </div>
+        <p class="muted-sm">
+          Emergency Unbricks are strictly for emergencies (e.g. you left home and forgot to unbrick). You have <strong id="modal-emerg-left">5</strong> remaining.
+        </p>
+
+        <!-- STAGE 1: 60-Second Continuous Thumb Hold -->
+        <div id="emerg-stage-1" class="emerg-stage">
+          <div class="hold-ring-wrap">
+            <svg class="hold-ring-svg" viewBox="0 0 140 140">
+              <circle class="ring-track" cx="70" cy="70" r="60"></circle>
+              <circle class="ring-progress" id="hold-ring-circle" cx="70" cy="70" r="60"></circle>
+            </svg>
+            <div class="hold-ring-center">
+              <strong id="hold-countdown">60s</strong>
+              <span>HOLD</span>
+            </div>
+          </div>
+          <p class="hold-status" id="hold-status-msg">
+            Stage 1 of 2: Press and hold continuously for 60 seconds. Lifting your thumb or switching apps resets to 60s.
+          </p>
+          <button class="btn btn-hold" id="btn-hold-60s">
+            PRESS &amp; HOLD FOR 60 SECONDS
+          </button>
+        </div>
+
+        <!-- STAGE 2: Mindful Exact-Match Typing (Paste Disabled) -->
+        <div id="emerg-stage-2" class="emerg-stage hidden">
+          <p class="field-label">Stage 2 of 2: Type this exact reflection statement (copy-paste is disabled):</p>
+          <blockquote class="reflection-target" id="reflection-target"></blockquote>
+          <textarea id="input-reflection" class="input-textarea" rows="3" placeholder="Type the exact sentence above character-for-character..." autocomplete="off" autocorrect="off" spellcheck="false"></textarea>
+          <p class="muted-sm" id="reflection-progress">0% matched</p>
+          <button class="btn btn-danger" id="btn-confirm-emergency" disabled>
+            Use 1 Emergency Unbrick Now
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== BOTTOM MOBILE TAB BAR ==================== -->
+    <nav class="bottom-nav" aria-label="Main navigation">
+      <button class="nav-item active" data-tab="dashboard">
+        <span class="nav-icon">🧱</span>
+        <span>Brick</span>
+      </button>
+      <button class="nav-item" data-tab="profiles">
+        <span class="nav-icon">🛡️</span>
+        <span>Profiles</span>
+      </button>
+      <button class="nav-item" data-tab="bricks">
+        <span class="nav-icon">🛜</span>
+        <span>Tags &amp; Time</span>
+      </button>
+      <button class="nav-item" data-tab="setup">
+        <span class="nav-icon">⚙️</span>
+        <span>iOS Setup</span>
+      </button>
+    </nav>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>

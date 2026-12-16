@@ -28,5 +28,11 @@
     "category": "Study",
     "desc": "Interactive 4-lab mechanics simulator: Projectile Motion, Inclined Plane FBD, 1D Collisions & SHM Oscillations",
     "path": "./ap-physics-1/index.html"
+  },
+  {
+    "name": "OpenBrick Focus Controller",
+    "category": "Productivity",
+    "desc": "Physical 3D-printed NFC screen-time blocker companion PWA for iPhone Shortcuts, Focus Profiles, website blocking & Strict Mode",
+    "path": "./open-brick/index.html"
   }
 ]

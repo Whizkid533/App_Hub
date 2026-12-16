@@ -1,0 +1,19 @@
+{
+  "name": "OpenBrick — Physical Focus Controller",
+  "short_name": "OpenBrick",
+  "description": "Physical NFC screen-time blocker companion app for iOS Shortcuts & 3D-printed OpenBrick tags.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0e1013",
+  "theme_color": "#0e1013",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
