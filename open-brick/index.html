@@ -347,14 +347,13 @@
             </details>
 
             <details class="wizard-step">
-              <summary><strong>Step 3:</strong> Create <code>OpenBrick Sync</code> &amp; Initialize <code>state.json</code></summary>
+              <summary><strong>Step 3:</strong> Create <code>OpenBrick Sync</code> (Just 2 Blocks — Zero Dictionaries!)</summary>
               <div class="wizard-body">
                 <p>In Apple's <strong>Shortcuts</strong> app, tap <code>+</code> and name the shortcut <strong><code>OpenBrick Sync</code></strong>:</p>
                 <ol>
-                  <li>Add <strong>Get Dictionary from Input</strong> (from <code>Shortcut Input</code>).</li>
-                  <li>Add <strong>Get Dictionary Value</strong> for key <code>mode</code>.</li>
-                  <li><strong>If</strong> <code>Dictionary Value</code> is <code>emergency_unbrick</code>: read <code>OpenBrick/state.json</code>, set <code>isBricked = False</code>, save back to <code>OpenBrick/state.json</code> (Overwrite ON), and <strong>Set Focus</strong> <code>OpenBrick</code> to <strong>Off</strong>.</li>
-                  <li><strong>Otherwise</strong>: <strong>Get Dictionary Value</strong> for key <code>state</code> $\rightarrow$ <strong>Save File</strong> to folder <code>Shortcuts</code> at subpath <code>OpenBrick/state.json</code> (toggle <strong>Overwrite If File Exists: ON</strong>).</li>
+                  <li>Tap <strong>Apps $\rightarrow$ Files</strong> $\rightarrow$ add <strong>Save File</strong>: set it to save <code>Shortcut Input</code>, tap <code>(&gt;)</code>, turn <strong>Ask Where to Save OFF</strong>, set Subpath to <code>OpenBrick/state.json</code>, and turn <strong>Overwrite If File Exists ON</strong>.</li>
+                  <li>Tap <strong>Categories $\rightarrow$ Scripting</strong> $\rightarrow$ add <strong>Show Notification</strong> (<code>"OpenBrick Synced!"</code>).</li>
+                  <li><em>(Optional Emergency Unlock Shortcut):</em> Create a 3-block shortcut named <strong><code>OpenBrick Emergency</code></strong>: <strong>Text</strong> (<code>UNLOCKED</code>) $\rightarrow$ <strong>Save File</strong> to <code>OpenBrick/locked.txt</code> (Overwrite ON) $\rightarrow$ <strong>Set Focus</strong> <code>OpenBrick</code> to <strong>Off</strong>.</li>
                 </ol>
                 <div class="wizard-actions">
                   <button class="btn btn-outline btn-xs" id="btn-copy-path">Copy Path: OpenBrick/state.json</button>

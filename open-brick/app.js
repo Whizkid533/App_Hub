@@ -140,69 +140,61 @@ function saveLocalState() {
 }
 
 /**
- * Builds the clean JSON object expected by iOS Shortcuts (`OpenBrick/state.json`).
- * Notice how `blockWholeBrowsers` automatically adds Safari & Chrome to `blockedApps`!
+ * Builds a clean, single-profile JSON snapshot for `OpenBrick/state.json`.
+ * WHY ONLY THE SELECTED PROFILE IS EXPORTED:
+ * Exporting only your currently selected profile lets `OpenBrick Enforcer` on
+ * iPhone check `If state.json contains Current App` in 1 plain-text block —
+ * requiring ZERO complicated Dictionary blocks in iOS Shortcuts!
  */
 function buildShortcutsStatePayload() {
-  const cleanProfiles = {};
-  for (const [id, prof] of Object.entries(state.profiles)) {
-    const appsSet = new Set(prof.blockedApps);
-    if (prof.blockWholeBrowsers) {
-      appsSet.add("Safari");
-      appsSet.add("Chrome");
-    }
-    const nextDnsServices = PRESET_WEBSITES
-      .filter((p) => prof.blockedWebsites.includes(p.domain))
-      .map((p) => p.service);
+  const targetId = state.isBricked ? state.activeProfileId : state.stagedProfileId;
+  const prof = state.profiles[targetId] || Object.values(state.profiles)[0];
 
-    cleanProfiles[id] = {
-      id: prof.id,
-      name: prof.name,
-      focusModeName: prof.focusModeName || "OpenBrick",
-      strictMode: Boolean(prof.strictMode),
-      blockWholeBrowsers: Boolean(prof.blockWholeBrowsers),
-      blockedApps: Array.from(appsSet),
-      blockedWebsites: [...prof.blockedWebsites],
-      nextDnsServices
-    };
+  const appsSet = new Set(prof.blockedApps);
+  if (prof.blockWholeBrowsers) {
+    appsSet.add("Safari");
+    appsSet.add("Chrome");
+  }
+  if (prof.strictMode) {
+    appsSet.add("Settings");
   }
 
+  const nextDnsServices = PRESET_WEBSITES
+    .filter((p) => prof.blockedWebsites.includes(p.domain))
+    .map((p) => p.service);
+
   return {
-    version: 1,
-    isBricked: Boolean(state.isBricked),
-    activeProfileId: state.activeProfileId,
-    stagedProfileId: state.stagedProfileId,
-    lockedByTagId: state.lockedByTagId,
+    version: 2,
+    profileId: prof.id,
+    profileName: prof.name,
+    focusModeName: prof.focusModeName || "OpenBrick",
+    strictMode: Boolean(prof.strictMode),
+    blockedApps: Array.from(appsSet),
+    blockedWebsites: [...prof.blockedWebsites],
+    nextDnsServices,
     requireSameTagToUnbrick: Boolean(state.requireSameTagToUnbrick),
-    brickedAt: state.brickedAt ? Math.floor(state.brickedAt / 1000) : null,
     emergencyRemaining: state.emergencyRemaining,
     pwaReturnUrl: window.location.origin + window.location.pathname,
-    nextDns: { ...state.nextDns },
-    profiles: cleanProfiles,
-    tags: state.tags,
-    schedules: state.schedules
+    nextDns: { ...state.nextDns }
   };
 }
 
 /**
- * Sends updated settings to Apple's Shortcuts app via the `shortcuts://` URL scheme.
- * Guarded while Bricked so nobody can push weaker rules mid-session!
+ * Sends your active profile's blocklist to Apple's Shortcuts app (`OpenBrick Sync`),
+ * which saves it straight to `Shortcuts/OpenBrick/state.json` in 1 single block!
  */
 function syncConfigToIphone() {
   if (state.isBricked) {
     showToast("🧱 Locked! Unbrick physically before syncing rule changes.");
     return;
   }
-  const envelope = JSON.stringify({
-    mode: "sync_config",
-    state: buildShortcutsStatePayload()
-  });
+  const payloadText = JSON.stringify(buildShortcutsStatePayload(), null, 2);
   const url =
     "shortcuts://run-shortcut?name=" +
     encodeURIComponent("OpenBrick Sync") +
     "&input=text&text=" +
-    encodeURIComponent(envelope);
-  showToast("Opening iOS Shortcuts to save state.json...");
+    encodeURIComponent(payloadText);
+  showToast("Opening iOS Shortcuts to save OpenBrick/state.json...");
   window.location.href = url;
 }
 
@@ -733,17 +725,11 @@ function executeEmergencyUnbrick() {
   completeUnbrickSession("Emergency Unbrick");
   closeEmergencyModal();
 
-  // Trigger iOS Shortcuts emergency callback (<0.2s execution beats the 1.0s Shortcuts race guard!)
-  const payload = JSON.stringify({
-    mode: "emergency_unbrick",
-    emergencyRemaining: state.emergencyRemaining,
-    timestamp: Date.now()
-  });
+  // Trigger the dedicated 3-block `OpenBrick Emergency` Shortcut (<0.2s execution!)
   const shortcutUrl =
     "shortcuts://run-shortcut?name=" +
-    encodeURIComponent("OpenBrick Sync") +
-    "&input=text&text=" +
-    encodeURIComponent(payload);
+    encodeURIComponent("OpenBrick Emergency") +
+    "&input=text&text=UNLOCKED";
 
   showToast(`🚨 Emergency Unbrick used (${state.emergencyRemaining} remaining).`);
   setTimeout(() => {
